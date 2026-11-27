@@ -4,6 +4,13 @@
 
 Versioning: bug fixes bump the patch, new tools/capabilities bump the minor. While the package is 0.x, a rename or a changed tool surface also bumps the minor, and the section starts with **Breaking**.
 
+## 0.40.0
+
+Delivery rules ship as a bundled skill instead of being re-explained in every session.
+
+- New `skills/d365-delivery/SKILL.md`, registered beside the other two: requirement work starts with a written plan (goal, change surface, risk, verification) and waits for confirmation before any edit; files over 100KB — Dataverse web resources in particular — are patched in place with their encoding, BOM and line endings preserved instead of being rewritten whole by text commands; designs prefer Microsoft out-of-box capabilities and must say why OOB is not enough.
+- `lib/skill.js` registers the third skill; the surface test now expects three.
+
 ## 0.39.0
 
 A refused D365 call now reads as "a person has to grant this", not as a transient failure — and the route around it is closed.

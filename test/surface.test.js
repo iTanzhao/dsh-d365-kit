@@ -98,7 +98,7 @@ test('the tools that write say they need permission', async () => {
 
 test('the packaged skills load, and no skill text names a removed tool', async () => {
   const skills = bundledSkills()
-  assert.equal(skills.length, 2)
+  assert.equal(skills.length, 3)
   const removed = ['d365_write', 'd365_sync', 'd365_access', 'd365_trace', 'd365_perf', 'd365_health', 'd365_configure']
   for (const skill of skills) {
     assert.ok(skill.name)
@@ -111,7 +111,7 @@ test('the packaged skills load, and no skill text names a removed tool', async (
   }
 
   const skillFiles = await readdir(join(root, 'skills'))
-  assert.deepEqual(skillFiles.sort(), ['d365-changes', 'd365-troubleshooting'])
+  assert.deepEqual(skillFiles.sort(), ['d365-changes', 'd365-delivery', 'd365-troubleshooting'])
 })
 
 test('the locale files carry the same keys', async () => {
