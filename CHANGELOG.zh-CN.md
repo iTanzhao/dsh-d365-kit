@@ -4,6 +4,22 @@
 
 版本语义：修 bug 升 patch，加工具/加能力升 minor。0.x 期间改名或改动工具面也升 minor，并在小节开头写 **Breaking**。
 
+## 0.39.0
+
+权限被拒时，结果现在读作"需要人去勾选"，而不是一次临时故障——同时把绕行路线也堵上了。
+
+**权限配置是唯一入口**
+
+- `lib/client.js` 的所有拒绝（元数据读、业务数据读、写、`role.admin`、`message.invoke`）以及工具侧的计划前判定，现在都带 `permission: { environment, capability }` 和对应错误码。取令牌前的闸本来就有；现在拒绝会把缺什么、去哪里授权写清楚。
+- `lib/permission.js` 统一渲染：缺失能力及其设置页名称、环境、"已在取令牌前中止，未发出请求"，以及"请用户到「D365 工具箱 → 权限」勾选"。`d365_metadata`、`d365_data`、`d365_flows`、`d365_layers`、`d365_refs`、`d365_diagnose`、`d365_snapshot`、`d365_envs` 都用这一块，而不是笼统的"该环境查询失败"。`error.message` 里也会重复"不许绕行"。
+- `d365_envs check` 与 `d365_envs list/check` 不再把被撤掉的 `metadata.read` 报成"环境连不上"。
+
+**不许手搓绕行**
+
+- 插件注册系统提示段落（`d365-kit.permissions`）：所有 D365 访问必须走 `d365_*` 工具；缺权限只能由用户授予，不得自行取 token 或直接调 API。
+- 用 `ctx.tools.guard()` 在分发前拒绝命中 `login.microsoftonline.com`、`login.windows.net`、`Get-AzAccessToken`、`az account get-access-token`、`*.crm*.dynamics.com`、`dynamics.com/api/data` 的 shell、脚本、网页调用（`direct-access-blocked`），使模型无法借 `pwsh`、`bash`、`node`、`web_fetch` 绕开缺失的权限。
+- `docs/en|zh/permissions.md` 与随包 skills 写明同一规则；设置页提示改为"请让用户勾选 …"，而不是"启用 …"。
+
 ## 0.38.1
 
 只有推 `main` 才会发布。`npm publish` 会同时设置 `latest` 标签，所以在新的版本之后推一个旧的 `v*` tag 会把 `latest` 倒退回去——把 `v0.36.0`、`v0.37.1` 和 `main` 一起推，`latest` 就停在了 `0.37.1`，而 `0.38.0` 已发布却拿不到。

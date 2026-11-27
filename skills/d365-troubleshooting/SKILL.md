@@ -35,7 +35,7 @@ description: 用 dsh-d365-kit 排查 Dynamics 365 / Dataverse 插件失败：插
 ## 先确认三件事（30 秒，别跳）
 
 1. **哪个环境**：`d365_envs action=list` 看配置与连通性（`action=check` 真连一次）。环境搞错是最常见的假故障。
-2. **权限够不够**：跟踪日志属于业务数据，要 `data.read`；调 POST 消息要 `message.invoke`，**同时还要 `data.write`**（两级都默认关）。
+2. **权限够不够**：跟踪日志属于业务数据，要 `data.read`；调 POST 消息要 `message.invoke`，**同时还要 `data.write`**（两级都默认关）。被拒时结果是明确的权限提示：请用户到「D365 工具箱 → 权限」勾选后再试，**不要**手搓 token、直接调 Web API 或用 PowerShell/脚本绕行。
 3. **跟踪有没有开**：`d365_diagnose action=health` 的「插件跟踪」列 = 关闭 / 仅异常 / 全部。列显示「关闭」时，任何 trace 查询都查不到东西——先让环境开起来，再谈排查。
 
 ## 排查顺序

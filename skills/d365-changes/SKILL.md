@@ -40,7 +40,7 @@ description: 用 dsh-d365-kit 做 D365 / Dataverse 变更：改元数据（字�
 | `role.admin` | 安全角色与权限 | 关 |
 | `optionValue.add` 等 | 对应的元数据写入动作，逐个授予 | 关 |
 
-权限在设置页「D365 工具箱 → 权限」里按环境授予。被拒时错误里会写缺哪个能力，照着改，不要换一条路绕过。
+权限在设置页「D365 工具箱 → 权限」里按环境授予。被拒时错误里会写缺哪个能力和哪个环境：**停下来，请用户去勾选，然后重试**。在用户勾选之前重试不会成功；也不得手搓 token、直接调 Web API、或用脚本/其他工具绕开——这是硬性要求，没有例外。
 
 ## 变更纪律
 
@@ -62,5 +62,6 @@ description: 用 dsh-d365-kit 做 D365 / Dataverse 变更：改元数据（字�
 
 - 不要在生产环境直接 `execute`；先在 DEV / SIT 跑通同一份计划。
 - 不要自己拼计划 id、改计划文件、或绕过确认卡片直接调接口。
+- 不要绕过权限：不得自行获取/手搓 Entra 或 Dataverse token，不得从 shell、脚本或网页请求直接访问 `*.crm*.dynamics.com` 或 `dynamics.com/api/data`。缺权限时唯一的动作是请用户勾选。
 - 不要把 `clientSecret` 写进文档、提交或对话；设置页保存的密钥在 `d365.secrets.json`（明文，已在 `.gitignore`）。
 - 不要用 `d365_data_write` 逐条改几十条记录：用 `d365_data_sync plan-update`，一次计划一次确认。

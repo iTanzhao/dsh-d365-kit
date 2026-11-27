@@ -4,6 +4,22 @@
 
 Versioning: bug fixes bump the patch, new tools/capabilities bump the minor. While the package is 0.x, a rename or a changed tool surface also bumps the minor, and the section starts with **Breaking**.
 
+## 0.39.0
+
+A refused D365 call now reads as "a person has to grant this", not as a transient failure — and the route around it is closed.
+
+**The permission configuration is the only way in**
+
+- Every denial from `lib/client.js` (metadata read, business-data read, write, `role.admin`, `message.invoke`) and from the tools that gate a plan now carries `permission: { environment, capability }` and the matching error code. The pre-token gates already existed; the refusal now states what is missing and where it is granted.
+- `lib/permission.js` renders one block: required capability with its settings label, the environment, "stopped before acquiring a token, nothing was sent", and "ask the user to tick it under D365 Toolbox → Permissions". `d365_metadata`, `d365_data`, `d365_flows`, `d365_layers`, `d365_refs`, `d365_diagnose`, `d365_snapshot`, `d365_envs` show that block instead of a generic per-environment failure. The hint in `error.message` repeats the no-bypass rule.
+- `d365_envs check` and `d365_envs list/check` no longer report a revoked `metadata.read` as an unreachable environment.
+
+**No hand-rolled way around it**
+
+- The plugin adds a system-prompt section (`d365-kit.permissions`): all D365 access goes through the `d365_*` tools, a missing grant is resolved by the user, never by acquiring a token or calling the API directly.
+- A `ctx.tools.guard()` refuses shell, script, and web calls aimed at `login.microsoftonline.com`, `login.windows.net`, `Get-AzAccessToken`, `az account get-access-token`, `*.crm*.dynamics.com`, or `dynamics.com/api/data` before dispatch (`direct-access-blocked`), so the model cannot route around a missing grant with `pwsh`, `bash`, `node`, or `web_fetch`.
+- `docs/en|zh/permissions.md` and the bundled skills state the same rule; settings-page hints now say "ask the user to tick …" rather than "enable …".
+
 ## 0.38.1
 
 Only pushes to `main` publish now. `npm publish` sets the `latest` dist-tag, so pushing an older `v*` tag after a newer release moved `latest` backwards — pushing `v0.36.0` and `v0.37.1` alongside `main` left `latest` on `0.37.1` while `0.38.0` sat published-but-unreachable.

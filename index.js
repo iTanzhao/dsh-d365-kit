@@ -23,11 +23,15 @@
  *   d365_reports         what this plugin wrote to disk, and how much space it takes
  *
  * Reads go through `lib/client.js`, which sends GET only and splits reads in
- * two: metadata (always allowed) and business records (needs `data.read` for
- * that environment, resolved by `lib/data-policy.js`). The metadata write path
- * lives in `lib/write-actions.js` and always runs behind a plan that a human
- * approved; business record writes live in `lib/tool-data-write.js`, are gated
- * by `data.write`, and always ask for confirmation first.
+ * two: metadata (needs `metadata.read`, granted by default until an environment
+ * is configured) and business records (needs `data.read` for that environment,
+ * resolved by `lib/data-policy.js`). The metadata write path lives in
+ * `lib/write-actions.js` and always runs behind a plan that a human approved;
+ * business record writes live in `lib/tool-data-write.js`, are gated by
+ * `data.write`, and always ask for confirmation first. A refusal means the
+ * person who owns the policy has to grant the capability: `lib/permission.js`
+ * renders that answer, and the tool guard below refuses shell/script/web calls
+ * that try to reach Dataverse or an Entra token endpoint directly.
  *
  * The Web UI half contributes a settings page ("D365 Toolkit") that saves through
  * the same `lib/settings-store.js` functions as `d365_envs`, and reaches the
@@ -55,7 +59,8 @@ import { registerRoutes } from './lib/settings-http.js'
 import { registerSkills } from './lib/skill.js'
 import { setCapabilityResolver, setDataReadResolver, setDataWriteResolver, setMetadataReadResolver } from './lib/client.js'
 import { makeAnyCapabilityResolver, makeDataReadResolver, makeDataWriteResolver, makeMetadataReadResolver } from './lib/data-policy.js'
-import { localizeTool } from './lib/i18n.js'
+import { localizeTool, translate } from './lib/i18n.js'
+import { directAccessReason } from './lib/permission.js'
 
 export const name = 'dsh-d365-kit'
 
@@ -79,6 +84,31 @@ export function apply(ctx, config = {}) {
   setDataReadResolver(makeDataReadResolver(() => state.rawConfig))
   setDataWriteResolver(makeDataWriteResolver(() => state.rawConfig))
   setCapabilityResolver(makeAnyCapabilityResolver(() => state.rawConfig))
+
+  // The permission contract belongs in the system prompt, not only in a tool
+  // result: the model should not start down a hand-rolled path and discover the
+  // gate afterwards. `systemPrompt` is optional, so a headless host still loads.
+  const systemPrompt = typeof ctx.get === 'function' ? ctx.get('systemPrompt') : undefined
+  if (systemPrompt && typeof systemPrompt.section === 'function') {
+    const disposeSection = systemPrompt.section({
+      name: 'd365-kit.permissions',
+      order: 40,
+      text: () => translate('permission.promptRule', undefined, state.locale),
+    })
+    ctx.effect(() => disposeSection)
+  }
+
+  // Hard stop for the "just get a token yourself" path. The guard runs before
+  // dispatch, so it refuses the call rather than leaving the model to notice the
+  // rule in the prompt.
+  if (ctx.tools && typeof ctx.tools.guard === 'function') {
+    const disposeGuard = ctx.tools.guard((execution) => {
+      const reason = directAccessReason(execution?.name, execution?.arguments)
+      if (!reason) return undefined
+      return { reason, info: { name: 'D365PermissionError', code: 'direct-access-blocked' } }
+    })
+    ctx.effect(() => disposeGuard)
+  }
 
   const toolContext = {
     ...ctx,

@@ -63,6 +63,17 @@ The decision lives in one place, `lib/client.js`, so a new tool cannot bypass it
 
 Every gate fires **before a token is acquired**, so the request never reaches the environment. Decisions are cached per environment for 2 seconds, so a change in the settings page applies to the next tool call.
 
+## When a grant is missing: tell the user, never route around it
+
+The permission configuration is the **only** way into D365. A refusal is not a transient failure and not a cue to find another approach:
+
+- The tool result names the missing capability (such as `metadata.read`), the environment, and that the call stopped before acquiring a token, so nothing was sent;
+- The only correct next step is to **ask the user to tick that capability for that environment under D365 Toolbox → Permissions, then retry**. Retrying before they grant it cannot succeed, and neither can narrowing the request, switching environments, or switching tools;
+- **No bypass**: do not fetch or hand-craft an Entra / Dataverse access token, do not call the Dataverse Web API directly from a shell, script, another tool, or a web request, and do not "just write a script" to get around the policy;
+- The plugin keeps the same rule in the system prompt, and a tool guard refuses shell, script, and web calls that target `login.microsoftonline.com`, `login.windows.net`, `Get-AzAccessToken`, `az account get-access-token`, `*.crm*.dynamics.com`, or `dynamics.com/api/data` before dispatch (`direct-access-blocked`).
+
+There is no switch for this rule and it does not vary by tool, environment, or prompt. Once the user grants the capability the cache refreshes within 2 seconds, and the same call can continue.
+
 ## Two-step writes
 
 ### Step 1: generate a plan (read-only)
