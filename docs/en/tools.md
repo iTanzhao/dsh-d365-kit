@@ -2,12 +2,12 @@
 
 **English** | [简体中文](../zh/tools.md)
 
-18 tools, all prefixed with `d365_`. Results are "summary + file path": when the body is too long it goes to a file, and the conversation only gets the conclusion and the location. A few short answers skip the file — `d365_data count` / `group`, and lists small enough to fit in the conversation — so there is no artifact to open for those.
+19 tools, all prefixed with `d365_`. Results are "summary + file path": when the body is too long it goes to a file, and the conversation only gets the conclusion and the location. A few short answers skip the file — `d365_data count` / `group`, and lists small enough to fit in the conversation — so there is no artifact to open for those.
 
 Conventions:
 
 - **Environment parameters**: `environment` (single), `environments` (array), `allEnvironments` (all). When omitted, the configured default environment is used.
-- **Read vs. write**: only `d365_metadata_write execute`, `d365_data_write`, `d365_data_sync execute`, `d365_invoke` (POST) and `d365_roles execute` change an environment, and each must be approved by a human on a confirmation card.
+- **Read vs. write**: only `d365_metadata_write execute`, `d365_workflow_write execute`, `d365_data_write`, `d365_data_sync execute`, `d365_invoke` (POST) and `d365_roles execute` change an environment, and each must be approved by a human on a confirmation card.
 - **Artifacts**: `<workspace>/.d365/`. Paths are returned as **absolute paths** and can be opened directly with the file tools.
 
 ## Which tool for which question
@@ -23,6 +23,7 @@ Conventions:
 | Will importing this solution overwrite someone else's layer | `d365_migrate` | `d365_diff` |
 | Copy a batch of records from DEV to SIT | `d365_data_sync plan` → `execute` (keeps GUIDs, resolves lookups, confirmation card) | Hand-copying with `d365_data_write` |
 | Change one field on many existing records | `d365_data_sync plan-update` → `execute` | `d365_data_write` (one card per record) |
+| Rename, activate or deactivate a classic workflow, or call a custom action | `d365_workflow_write` | `d365_flows` (cloud flows are read-only) |
 | Change or create a single record | `d365_data_write` | `d365_metadata_write` |
 | Change metadata: add a column, relabel, add an option value, remove a custom layer | `d365_metadata_write` (`plan-*` is read-only, `execute` confirms) | Hand-written Web API |
 | What does this record look like, how many are there | `d365_data` (`count` / `group` / `sample` / `query`) | `d365_metadata` |
@@ -666,6 +667,33 @@ Common parameters:
 The plan lists the layer stack, the layer being removed, and what becomes active next (or "system definition" when nothing is below). If the top layer is not `Active` the plan is refused: that layer belongs to a solution — remove the component from that solution, or ship a patch that overrides it. Removing a layer cannot be undone; the scope above is published afterwards — a single table only when its ownership is known, otherwise a full publish (slower, but nothing is missed).
 
 Write details, confirmation cards and publish scope are covered in [permissions.md](permissions.md).
+
+---
+
+## d365_workflow_write
+
+Classic workflows, actions and business rules: rename / re-describe (unmanaged and inactive only), activate / deactivate (managed is not filtered), and invoke a custom action. XAML, scope and mode are not writable here — those belong to the designer.
+
+| `action` | What it does | Needs |
+| --- | --- | --- |
+| `plan-update` | Change `name` / `description`; requires unmanaged and inactive | `workflow.write` |
+| `plan-setstate` | `state=active` / `inactive`; patches the `type=2` activation row | `workflow.write` |
+| `plan-invoke-action` | Call a custom action by `actionName`, optionally bound with `entity` + `recordId` | `message.invoke` + `data.write` |
+| `list` / `execute` / `cancel` | List, confirm and run, or delete a plan | capabilities are re-checked at execute |
+
+Pass the name with `workflow`, or `workflowId` when two definitions share one. `plan-update` refuses a managed definition (`workflow-unmanaged-required`) and an activated one (`workflow-not-draft`); `plan-setstate` ignores `ismanaged` but refuses a definition without an activation row (`workflow-activation-missing`); an ambiguous name is `workflow-ambiguous`.
+
+Action invocation follows the same path rules as `d365_invoke`: `POST contoso_DoSomething` when unbound, `POST accounts(<id>)/Microsoft.Dynamics.CRM.contoso_DoSomething` when bound, with `parameters` as the body. Execution still asks on a confirmation card, and workflow changes are not published.
+
+```json
+{ "action": "plan-update", "environment": "dev", "workflow": "Contoso Approval", "name": "Contoso Approval v2" }
+```
+
+```json
+{ "action": "plan-setstate", "environment": "dev", "workflow": "Contoso Approval", "state": "active" }
+```
+
+`d365_flows` reads cloud flows; this tool reads and writes the classic `workflow` table (categories 0-3). Plans, confirmation and the change ledger are covered in [permissions.md](permissions.md).
 
 ---
 

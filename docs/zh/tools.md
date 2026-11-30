@@ -2,12 +2,12 @@
 
 **[English](../en/tools.md)** | 简体中文
 
-18 个工具，全部以 `d365_` 开头。返回默认是「摘要 + 文件路径」：正文太长时落文件，对话里只给结论与位置。少数短结果不落文件——`d365_data` 的 `count` / `group`、以及小到能完整放进对话的清单——这时答案本身就在对话里，没有文件可打开。
+19 个工具，全部以 `d365_` 开头。返回默认是「摘要 + 文件路径」：正文太长时落文件，对话里只给结论与位置。少数短结果不落文件——`d365_data` 的 `count` / `group`、以及小到能完整放进对话的清单——这时答案本身就在对话里，没有文件可打开。
 
 约定：
 
 - **环境参数**：`environment`（单个）、`environments`（数组）、`allEnvironments`（全部）。省略时用配置的默认环境。
-- **只读与写入**：只有 `d365_metadata_write execute`、`d365_data_write`、`d365_data_sync execute`、`d365_invoke`（POST）、`d365_roles execute` 会改环境，且必须人在确认卡片上批准。
+- **只读与写入**：只有 `d365_metadata_write execute`、`d365_workflow_write execute`、`d365_data_write`、`d365_data_sync execute`、`d365_invoke`（POST）、`d365_roles execute` 会改环境，且必须人在确认卡片上批准。
 - **产物**：`<工作区>/.d365/`。返回里给的是**绝对路径**，可直接用文件工具打开。
 
 ## 按问题查
@@ -22,6 +22,7 @@
 | 这个表 / 这个选项集被哪些解决方案盖过 | `d365_layers` | `d365_metadata solutions` |
 | 组件在不在目标环境、导入会不会覆盖别人的层 | `d365_migrate` | `d365_diff` |
 | 把 DEV 的一批记录复制到 SIT | `d365_data_sync plan` → `execute`（保持 GUID、lookup 解析、确认卡） | `d365_data_write` 逐条手抄 |
+| 改经典工作流的名称/描述、启停、调自定义操作 | `d365_workflow_write` | `d365_flows`（只读云流） |
 | 改一批已存在记录的某个字段 | `d365_data_sync plan-update` → `execute` | `d365_data_write` 一条一张卡 |
 | 改一条记录 / 新建一条 | `d365_data_write` | `d365_metadata_write` |
 | 改元数据：加字段、改显示名、加选项值、移除自定义层 | `d365_metadata_write`（`plan-*` 只读，`execute` 确认） | 手写 Web API |
@@ -668,6 +669,33 @@ manifest 是区分「环境里没有」与「没采到」的唯一依据。全�
 计划会写出层栈、被删的层、以及之后生效的是哪一层（没有下层就是「系统定义」）。最上层若不是 `Active` 会直接拒绝：那种层属于某个解决方案，要在解决方案里移除组件，或导入一个新 patch 覆盖它。删层不可恢复，执行后按上表的范围发布——只有能确定归属时才发布单张表，其余走全量发布（慢一点但不会漏）。
 
 写入细节、确认卡片、发布范围见 [permissions.md](permissions.md)。
+
+---
+
+## d365_workflow_write
+
+经典工作流、操作、业务规则：改名 / 改描述（仅未受管且未激活）、启用 / 停用（不看受管）、调用自定义操作。XAML、scope、mode 不在这里改——那是设计器的活。
+
+| `action` | 做什么 | 需要 |
+| --- | --- | --- |
+| `plan-update` | 改 `name` / `description`；要求未受管且未激活 | `workflow.write` |
+| `plan-setstate` | `state=active` / `inactive`；改的是 `type=2` 激活行 | `workflow.write` |
+| `plan-invoke-action` | 按 `actionName` 调自定义操作，可配 `entity` + `recordId` 绑定记录 | `message.invoke` + `data.write` |
+| `list` / `execute` / `cancel` | 查看 / 确认执行 / 删除计划 | 执行时再校验能力 |
+
+用 `workflow` 传名称，重名时用 `workflowId`。`plan-update` 遇到受管定义报 `workflow-unmanaged-required`，遇到已激活报 `workflow-not-draft`；`plan-setstate` 忽略受管，但找不到激活行时报 `workflow-activation-missing`；同名多定义报 `workflow-ambiguous`。
+
+调用操作走和 `d365_invoke` 相同的路径规则：不绑定时是 `POST contoso_DoSomething`，绑定时是 `POST accounts(<id>)/Microsoft.Dynamics.CRM.contoso_DoSomething`，请求体就是 `parameters`。执行前仍在对话框确认；工作流改动不需要发布。
+
+```json
+{ "action": "plan-update", "environment": "dev", "workflow": "Contoso Approval", "name": "Contoso Approval v2" }
+```
+
+```json
+{ "action": "plan-setstate", "environment": "dev", "workflow": "Contoso Approval", "state": "active" }
+```
+
+`d365_flows` 只读云流；这里读写的是经典 `workflow` 表（category 0-3）。计划、确认与变更记录见 [permissions.md](permissions.md)。
 
 ---
 

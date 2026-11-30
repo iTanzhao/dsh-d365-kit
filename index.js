@@ -1,7 +1,7 @@
 /**
  * `dsh-d365-kit` — D365 CE / Dataverse toolkit for DSH.
  *
- * Eighteen tools, one data path:
+ * Nineteen tools, one data path:
  *   d365_envs            which environments exist, whether they authenticate,
  *                        and the edits to that registry
  *   d365_metadata        the generic metadata query over a fixed resource catalogue
@@ -9,6 +9,7 @@
  *   d365_snapshot        snapshot an environment's metadata to local files
  *   d365_diff            compare two snapshots
  *   d365_metadata_write  prepare a metadata change, then confirm and apply it
+ *   d365_workflow_write  rename / activate / deactivate classic workflows and invoke custom actions
  *   d365_migrate         assess what happens if a solution is imported elsewhere
  *   d365_code_check      what a merge request's changed scripts break in a target environment
  *   d365_refs            who references a field, script or plugin assembly
@@ -43,6 +44,7 @@ import { register as registerLayers } from './lib/tool-layers.js'
 import { register as registerSync } from './lib/tool-sync.js'
 import { register as registerDiff } from './lib/tool-diff.js'
 import { register as registerWrite } from './lib/tool-write.js'
+import { register as registerWorkflow } from './lib/tool-workflow.js'
 import { register as registerMigrate } from './lib/tool-migrate.js'
 import { register as registerCodeCheck } from './lib/tool-code-check.js'
 import { register as registerRefs } from './lib/tool-refs.js'
@@ -127,6 +129,7 @@ export function apply(ctx, config = {}) {
     registerSync(toolContext, state),
     registerDiff(toolContext, state),
     registerWrite(toolContext, state),
+    registerWorkflow(toolContext, state),
     registerMigrate(toolContext, state),
     registerCodeCheck(toolContext, state),
     registerRefs(toolContext, state),

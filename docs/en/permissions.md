@@ -52,6 +52,7 @@ Configured in `d365.config.json`:
 | `message.invoke` | any `POST` action | Message | Call one Dataverse message. The message is implemented by the target environment's plug-ins, so it may write data, send notifications or call external systems (high risk; every call is confirmed in the chat) |
 | `solution.create` | `POST solutions` | Solution | Create an **unmanaged** solution; the publisher must already exist, managed solutions are always refused |
 | `solution.update` | `PATCH solutions(id)` | Solution | Change an unmanaged solution's display name / version / description; managed solutions are always refused |
+| `workflow.write` | `PATCH workflows` | Workflow | Rename or re-describe an unmanaged, inactive definition, or activate/deactivate a classic workflow; invoking a custom action also needs `message.invoke` + `data.write` |
 
 Tick them per environment under Permissions in the settings page; "Copy to all environments" is supported.
 

@@ -66,6 +66,7 @@ Most day-to-day friction in D365 projects is not "can't write code", it is **inf
 | Tool | Purpose |
 | --- | --- |
 | `d365_metadata_write` | Add/update/delete option values, add/update/delete fields, rename a table, add or remove system view columns; `plan-*` only produces a plan, `execute` requires manual confirmation |
+| `d365_workflow_write` | Classic workflows, actions and business rules: rename/re-describe an unmanaged, inactive definition, activate/deactivate, or invoke a custom action; `plan-*` then `execute` with manual confirmation (`workflow.write`) |
 
 ### Migration and checks
 
@@ -275,7 +276,7 @@ See [docs/en/permissions.md](docs/en/permissions.md) for details.
 | Document | Contents |
 | --- | --- |
 | [docs/en/installation.md](docs/en/installation.md) | Installation, first-time setup, credentials, upgrade, uninstall |
-| [docs/en/tools.md](docs/en/tools.md) | Parameters, return values and examples for the 18 tools |
+| [docs/en/tools.md](docs/en/tools.md) | Parameters, return values and examples for the 19 tools |
 | [docs/en/scenarios.md](docs/en/scenarios.md) | Complete walkthroughs for 8 real scenarios |
 | [docs/en/permissions.md](docs/en/permissions.md) | Capability table, write flow, pre-flight check, safety boundary |
 | [docs/en/checks.md](docs/en/checks.md) | Rules and confidence levels for migration assessment, contract drift and code checks |
@@ -302,7 +303,7 @@ See [docs/en/permissions.md](docs/en/permissions.md) for details.
 ## Development
 
 ```
-index.js              # Host entry: registers the 18 tools, mounts the settings page routes
+index.js              # Host entry: registers the 19 tools, mounts the settings page routes
 client.js             # settings page (six tabs, no build step)
 lib/
   client.js           # Dataverse Web API client (retry, paging, permission gate)

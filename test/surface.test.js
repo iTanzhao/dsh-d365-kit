@@ -26,6 +26,7 @@ const EXPECTED = [
   'd365_reports',
   'd365_roles',
   'd365_snapshot',
+  'd365_workflow_write',
 ]
 
 /** Collects what the plugin registers into a context that does nothing else. */
@@ -44,7 +45,7 @@ function fakeContext() {
   return { ctx, tools, skills }
 }
 
-test('the plugin registers exactly the eighteen documented tools', async () => {
+test('the plugin registers exactly the nineteen documented tools', async () => {
   const plugin = await import('../index.js')
   const { ctx, tools } = fakeContext()
 

@@ -7,7 +7,7 @@
 One DSH bundle in two parts:
 
 ```
-index.js      # Host side: registers the 18 tools, mounts the settings page HTTP routes
+index.js      # Host side: registers the 19 tools, mounts the settings page HTTP routes
 client.js     # Web side: settings page (six tabs, no build step, a browser module directly)
 lib/*.js      # All Host-side logic (51 modules)
 ```

@@ -66,6 +66,7 @@ D365 项目的日常摩擦，大多不是"不会写代码"，而是**环境之�
 | 工具 | 用途 |
 | --- | --- |
 | `d365_metadata_write` | 选项集增/改/删值、新增/改/删字段、改表显示名、增删系统视图列；`plan-*` 只出计划，`execute` 必须人工确认 |
+| `d365_workflow_write` | 经典工作流、操作、业务规则：改未受管且未激活定义的名称/描述、启停、调自定义操作；`plan-*` 出计划，`execute` 人工确认（`workflow.write`） |
 
 ### 迁移与检查
 
@@ -275,7 +276,7 @@ d365_contract action=drift source=dev targets=["sit","uat"] forms=true
 | 文档 | 内容 |
 | --- | --- |
 | [docs/installation.md](docs/zh/installation.md) | 安装、首次配置、凭据、升级、卸载 |
-| [docs/tools.md](docs/zh/tools.md) | 18 个工具的参数、返回与示例 |
+| [docs/tools.md](docs/zh/tools.md) | 19 个工具的参数、返回与示例 |
 | [docs/scenarios.md](docs/zh/scenarios.md) | 8 个真实场景的完整走法 |
 | [docs/permissions.md](docs/zh/permissions.md) | 能力表、写入流程、预检查、安全边界 |
 | [docs/checks.md](docs/zh/checks.md) | 迁移评估、契约漂移、代码检查的规则与置信度 |
@@ -302,7 +303,7 @@ d365_contract action=drift source=dev targets=["sit","uat"] forms=true
 ## 开发
 
 ```
-index.js              # Host 入口：注册 18 个工具、挂设置页路由
+index.js              # Host 入口：注册 19 个工具、挂设置页路由
 client.js             # 设置页（六个标签，无构建步骤）
 lib/
   client.js           # Dataverse Web API 客户端（重试、分页、权限闸）

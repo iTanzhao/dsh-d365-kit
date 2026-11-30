@@ -7,7 +7,7 @@
 一个 DSH bundle，两部分：
 
 ```
-index.js      # Host 侧：注册 18 个工具、挂设置页的 HTTP 路由
+index.js      # Host 侧：注册 19 个工具、挂设置页的 HTTP 路由
 client.js     # Web 侧：设置页（六个标签，无构建步骤，直接是浏览器模块）
 lib/*.js      # Host 侧全部逻辑（51 个模块）
 ```

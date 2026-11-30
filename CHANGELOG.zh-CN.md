@@ -4,6 +4,15 @@
 
 版本语义：修 bug 升 patch，加工具/加能力升 minor。0.x 期间改名或改动工具面也升 minor，并在小节开头写 **Breaking**。
 
+## 0.42.0
+
+经典工作流现在可以改名、启用/停用、调用自定义操作，不用碰 XAML。
+
+- 新增 `d365_workflow_write`（第 19 个工具），动作是 `plan-update`、`plan-setstate`、`plan-invoke-action`，外加 `list` / `execute` / `cancel`。只处理经典 `workflow` 表（category 0-3）：改名/改描述要求定义未受管且未激活；启停改的是 `type=2` 激活行，且有意不看 `ismanaged`；调用操作复用 `d365_invoke` 的路径规则，需要 `message.invoke` + `data.write`。
+- 新增能力 `workflow.write`（`PATCH workflows`），默认关闭，执行计划时再校验一次。
+- 工作流计划不加发布：这些行自己生效，发布反而会把整个组织叫醒。
+- XAML、scope、mode 仍归设计器；复制、结构修改、运行工作流暂不在范围内。
+
 ## 0.41.0
 
 `d365_metadata_write` 现在可以创建和修改解决方案，这是"每次元数据改动都要说明落在哪个解决方案"的第一步。

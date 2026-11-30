@@ -4,6 +4,15 @@
 
 Versioning: bug fixes bump the patch, new tools/capabilities bump the minor. While the package is 0.x, a rename or a changed tool surface also bumps the minor, and the section starts with **Breaking**.
 
+## 0.42.0
+
+Classic workflows can now be renamed, activated or deactivated, and their custom actions invoked, without touching XAML.
+
+- New `d365_workflow_write` (the 19th tool) with `plan-update`, `plan-setstate` and `plan-invoke-action`, plus `list` / `execute` / `cancel`. It works on classic `workflow` rows (categories 0-3): renaming or re-describing requires an unmanaged, inactive definition; activate/deactivate patches the `type=2` activation row and deliberately ignores `ismanaged`; invoking an action reuses the `d365_invoke` path rules and needs `message.invoke` + `data.write`.
+- New capability `workflow.write` (`PATCH workflows`), off by default, re-checked when the plan executes.
+- A workflow plan is not followed by a publish: the rows take effect on their own, and a publish would wake the whole organization.
+- XAML, scope and mode remain designer work; cloning, structural edits and running a workflow are out of scope for now.
+
 ## 0.41.0
 
 Solutions can now be created and updated from `d365_metadata_write`, as the first step of the "every metadata change names its solution" work.
