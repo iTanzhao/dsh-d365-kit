@@ -4,6 +4,16 @@
 
 Versioning: bug fixes bump the patch, new tools/capabilities bump the minor. While the package is 0.x, a rename or a changed tool surface also bumps the minor, and the section starts with **Breaking**.
 
+## 0.44.0
+
+Custom APIs can now be created and updated from `d365_metadata_write`, without the maker portal.
+
+- New `plan-create-custom-api`: one deep insert into `customapis` with request parameters (`CustomAPIRequestParameters`) and response properties (`CustomAPIResponseProperties`). The name must use the target solution publisher's prefix, checked before anything is written.
+- New `plan-update-custom-api`: changes the display name, description, privacy, execute privilege and plug-in type, and adds or re-describes parameters. Binding, function flag, processing step type, bound table and existing parameter types are immutable on the platform; they are refused while planning instead of failing mid-write.
+- New capabilities `customapi.create` (`POST customapis`) and `customapi.update` (`PATCH customapis`), both disabled by default and re-checked at execute.
+- Custom API components are attached to the selected unmanaged solution with the `MSCRM.SolutionUniqueName` header; no publish is issued.
+- Deleting a Custom API or a parameter is not supported yet.
+
 ## 0.43.1
 
 - A metadata plan whose comparison finds nothing to change no longer requires `solutionUniqueName` and is not carried into any solution. Only a plan that really writes something must be bound to the user's solution.

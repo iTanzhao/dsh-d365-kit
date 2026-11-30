@@ -598,6 +598,8 @@ Metadata changes. **`plan-*` actions are read-only** and only produce a plan; `e
 | `plan-remove-layer` | `component`, `componentType` (11 types, see the end of this section), `acknowledge: true` | Remove the top-most unmanaged layer of a component (high risk) |
 | `plan-create-solution` | `solution`, `publisher`; optional `friendlyName`, `version`, `description` | Create an **unmanaged** solution; version defaults to `1.0.0.0`, the publisher must already exist |
 | `plan-update-solution` | `solution`; optional `friendlyName`, `version`, `description` | Change an unmanaged solution's display name / version / description; no operation is planned when nothing differs |
+| `plan-create-custom-api` | `customApi` (`uniqueName`, `bindingType`, etc.), `solutionUniqueName` | Create a Custom API in the chosen unmanaged solution; request parameters and response properties are deep-inserted with the main record |
+| `plan-update-custom-api` | `customApi.uniqueName`, the fields to change | Change only display name / description / privacy / execute privilege / plug-in type, plus new or re-described parameters; binding, function flag, processing step and existing parameter types are immutable |
 | `list` | — | List pending plans |
 | `execute` | `planId` | Show a confirmation card and run after approval |
 | `cancel` | `planId` | Cancel a pending plan |
@@ -612,6 +614,22 @@ Common parameters:
 | `force` | `execute`: skip the "environment is publishing / importing" check; use only when that record is confirmed to be stale |
 
 `plan-create-solution` / `plan-update-solution` name the target with `solution` and ignore `solutionUniqueName`; `managed` only accepts `false`, and a managed solution is refused while planning. They require the `solution.create` / `solution.update` capabilities.
+
+`plan-create-custom-api` / `plan-update-custom-api` treat a Custom API as metadata: a create is one `POST customapis` with request parameters and response properties under `CustomAPIRequestParameters` / `CustomAPIResponseProperties`; an update sends only the fields that differ. The `customApi` fields:
+
+| Field | Description |
+| --- | --- |
+| `uniqueName` | Required, `<publisherprefix>_<name>`; it must match the target solution's publisher prefix, otherwise planning fails with `customapi-prefix-mismatch` |
+| `displayName` / `description` | Display name and description; display name defaults to `uniqueName` on create |
+| `bindingType` | `global` / `entity` / `entitycollection`, default `global`; immutable after create |
+| `boundEntity` | Logical table name; required for `entity` / `entitycollection`, refused for `global` |
+| `isFunction` | GET-style function flag; immutable after create |
+| `allowedStepType` | `none` / `asynconly` / `syncandasync`; immutable after create |
+| `pluginType` | Fully qualified plug-in type, such as `Contoso.Plugins.ApproveOrder` |
+| `isPrivate` / `executePrivilege` | Hide from the maker UI; privilege a caller must hold |
+| `inputs` / `outputs` | Parameter arrays: `uniqueName`, `displayName`, `description`, `type`, `optional` (inputs only), `entity` (entity / entityreference only) |
+
+`type` accepts `boolean`, `datetime`, `decimal`, `entity`, `entitycollection`, `entityreference`, `float`, `integer`, `money`, `picklist`, `string`, `stringarray`, `guid`. Once a parameter is saved its `type`, `optional` and `entity` are immutable; change them by removing and re-adding the parameter in the maker portal. Deleting a Custom API is not supported. Read current definitions with `d365_metadata` resource `custom_apis`, optionally with `expand=CustomAPIRequestParameters(...)`.
 
 Every metadata plan (`plan-add-options` … `plan-update-entity`, `plan-remove-layer`) must pass `solutionUniqueName`, and it must be the solution the user chose in this conversation:
 

@@ -600,6 +600,8 @@ manifest 是区分「环境里没有」与「没采到」的唯一依据。全�
 | `plan-remove-layer` | `component`、`componentType`（11 类，见本节末）、`acknowledge: true` | 移除组件最上面的未受管自定义层（高危） |
 | `plan-create-solution` | `solution`、`publisher`；可选 `friendlyName`、`version`、`description` | 新建**未受管**解决方案；版本默认 `1.0.0.0`，发布者必须已存在 |
 | `plan-update-solution` | `solution`；可选 `friendlyName`、`version`、`description` | 改未受管解决方案的显示名 / 版本 / 描述；没有变化时不生成操作 |
+| `plan-create-custom-api` | `customApi`（`uniqueName`、`bindingType` 等）、`solutionUniqueName` | 在选定的未受管解决方案里新建 Custom API；请求参数与响应属性随主记录一次深插入 |
+| `plan-update-custom-api` | `customApi.uniqueName`、要改的字段 | 只改显示名 / 描述 / 可见性 / 执行权限 / 插件类型，以及新增或改描述的请求参数、响应属性；绑定、函数标记、处理步骤和已保存参数的类型不可变 |
 | `list` | — | 列待确认计划 |
 | `execute` | `planId` | 弹确认卡片，批准后执行 |
 | `cancel` | `planId` | 取消待确认计划 |
@@ -614,6 +616,22 @@ manifest 是区分「环境里没有」与「没采到」的唯一依据。全�
 | `force` | `execute`：跳过「环境正在发布/导入」检查，只用于确认那条记录是残留 |
 
 `plan-create-solution` / `plan-update-solution` 用 `solution` 指定目标解决方案，不读 `solutionUniqueName`；`managed` 只接受 `false`，受管解决方案在计划阶段就会被拒绝。两者分别需要 `solution.create` / `solution.update` 能力。
+
+`plan-create-custom-api` / `plan-update-custom-api` 把 Custom API 当作元数据：创建是一次 `POST customapis`，请求参数与响应属性放在 `CustomAPIRequestParameters` / `CustomAPIResponseProperties` 里一起插入；更新只发送实际变化的字段。`customApi` 的主要字段：
+
+| 字段 | 说明 |
+| --- | --- |
+| `uniqueName` | 必填，`<发布者前缀>_<名称>`；必须与目标解决方案发布者的前缀一致，否则计划阶段报 `customapi-prefix-mismatch` |
+| `displayName` / `description` | 显示名与描述；创建时显示名默认等于 `uniqueName` |
+| `bindingType` | `global` / `entity` / `entitycollection`，默认 `global`；创建后不可改 |
+| `boundEntity` | 绑定表的逻辑名；`entity` / `entitycollection` 必填，`global` 不能填 |
+| `isFunction` | 是否为 GET 式函数；创建后不可改 |
+| `allowedStepType` | `none` / `asynconly` / `syncandasync`；创建后不可改 |
+| `pluginType` | 插件类型全名，如 `Contoso.Plugins.ApproveOrder` |
+| `isPrivate` / `executePrivilege` | 是否在制作界面隐藏；调用方需要的权限名 |
+| `inputs` / `outputs` | 参数数组：`uniqueName`、`displayName`、`description`、`type`、`optional`（仅 inputs）、`entity`（仅 entity / entityreference） |
+
+`type` 支持 `boolean`、`datetime`、`decimal`、`entity`、`entitycollection`、`entityreference`、`float`、`integer`、`money`、`picklist`、`string`、`stringarray`、`guid`。参数保存后 `type`、`optional`、`entity` 都不可改；要改只能在制作门户删除后重建。本轮不支持删除 Custom API。读取现状用 `d365_metadata` 的 `custom_apis`，并可用 `expand=CustomAPIRequestParameters(...)` 带出参数。
 
 所有元数据计划（`plan-add-options` … `plan-update-entity`、`plan-remove-layer`）都必须带 `solutionUniqueName`，而且必须是用户在当前对话里确定的那个：
 

@@ -4,6 +4,16 @@
 
 版本语义：修 bug 升 patch，加工具/加能力升 minor。0.x 期间改名或改动工具面也升 minor，并在小节开头写 **Breaking**。
 
+## 0.44.0
+
+`d365_metadata_write` 现在可以在制作门户之外新建和更新 Custom API。
+
+- 新增 `plan-create-custom-api`：一次深插入 `customapis`，请求参数与响应属性分别放在 `CustomAPIRequestParameters` / `CustomAPIResponseProperties` 里一起写入。名称必须匹配目标解决方案发布者的前缀，在发出任何写请求之前就校验。
+- 新增 `plan-update-custom-api`：改显示名、描述、可见性、执行权限、插件类型，并新增或改描述参数。绑定类型、函数标记、处理步骤类型、绑定表和已存在参数的类型在平台上不可变；这些在计划阶段就被拒绝，而不是写到一半才失败。
+- 新增能力 `customapi.create`（`POST customapis`）和 `customapi.update`（`PATCH customapis`），默认关闭，执行时再校验一次。
+- Custom API 组件通过 `MSCRM.SolutionUniqueName` 头挂到选定的非受管解决方案；不触发发布。
+- 暂不支持删除 Custom API 或参数。
+
 ## 0.43.1
 
 - 对比后没有任何改动的元数据计划不再要求 `solutionUniqueName`，也不会被带入任何解决方案；只有真正会写入东西的计划才必须绑定用户选定的解决方案。
