@@ -2,15 +2,28 @@
 
 **[English](README.md)** | 简体中文
 
-Dynamics 365 CE / Dataverse 的**开发与部署助手**，作为 [DeepSeek Harness](https://github.com/deepseek-ai) 的 bundle 安装。
+Dynamics 365 CE / Dataverse 的**交付工具箱：开发、部署前检查、受控变更与排障**，作为 [DeepSeek Harness](https://github.com/deepseek-ai) 的 bundle 安装。
 它把一个真实的 D365 组织变成 agent 能直接查的东西：元数据、解决方案层、快照差异、引用关系、迁移风险、代码改动的影响面，以及受控的写入。
 
-> 十八个工具、一个设置页。默认只读：勾选什么就只做什么，元数据也由「读取元数据」这一项控制（默认开启）。
+> 十九个工具、一个设置页、三个内置 skill。默认只读：勾选什么就只做什么，元数据也由「读取元数据」这一项控制（默认开启）。
 
 ```
 你：DEV 的 account 上 contoso_customertier 这个字段，现在还有哪些表单和视图在用它？
 agent：表单 17 张、视图 64 个（列 62 / 筛选 50）、业务流程 0 个 …
 ```
+
+---
+
+## 谁用它，得到什么
+
+| 角色 | 典型问题 | 得到什么 |
+| --- | --- | --- |
+| 开发 | 这个 MR 改的 JS / C#，发到 UAT 会不会炸？ | 字段、表单事件、Handler、程序集版本与插件步骤逐项核对；静态判不了的进人工确认清单 |
+| 发布负责人 | 这个解决方案发到 SIT / UAT，会压掉谁的层、丢哪些选项值？ | 逐组件层遮蔽、缺失组件、版本与选项值报告；写入前还会查环境是否正在导入/发布 |
+| 支持 / 运维 | 插件为什么失败、慢在哪？ | 跟踪日志按签名归并、耗时热点、可复现的调用；业务数据只读时明确报缺哪项权限 |
+| 管理员 / 交付负责人 | 谁能改什么、到底改了什么？ | 按环境独立授权、两步写入、计划与变更审计；agent 拿到拒绝后不能自行换路 |
+
+共同点：**结论在对话里，证据落文件**。不用登制作门户逐页点，也不用手工换 token 调 Web API。
 
 ---
 
@@ -65,7 +78,7 @@ D365 项目的日常摩擦，大多不是"不会写代码"，而是**环境之�
 
 | 工具 | 用途 |
 | --- | --- |
-| `d365_metadata_write` | 选项集增/改/删值、新增/改/删字段、改表显示名、增删系统视图列；`plan-*` 只出计划，`execute` 必须人工确认 |
+| `d365_metadata_write` | 选项集增/改/删值、新增/改/删字段、改表显示名、增删系统视图列、移除自定义层、新建/改解决方案、新建/改 Custom API；有改动的计划必须绑定用户确认的解决方案；`plan-*` 只出计划，`execute` 必须人工确认 |
 | `d365_workflow_write` | 经典工作流、操作、业务规则：改未受管且未激活定义的名称/描述、启停、调自定义操作；`plan-*` 出计划，`execute` 人工确认（`workflow.write`） |
 
 ### 迁移与检查
@@ -120,17 +133,17 @@ DSH Web UI 的「设置 → D365 工具箱」，六个标签页：
 前置：DSH 桌面版；机器能访问 `*.dynamics.com`；一个只读应用用户（ClientId + 密钥）。
 
 ```bash
-# 从 npm 安装（最短，可升级；包发布到 npm 或内网 registry 后可用）
+# 从 npm 安装（当前 npm 上最新是 0.38.1）
 plugin_manager install_bundle target="dsh-d365-kit@0.38.1"
 
-# 从 Git 安装（不需要 registry，可钉 tag）
-plugin_manager install_bundle target="git+https://<your-git>/<group>/dsh-d365-kit.git#v0.38.1"
+# 从 Git 安装（拿仓库最新，当前 0.44.2；可把 main 换成某个 commit 固定版本）
+plugin_manager install_bundle target="git+https://<your-git>/<group>/dsh-d365-kit.git#main"
 
 # 或从本地目录安装（link，改代码立刻生效）
 plugin_manager install_bundle target="D:\path\to\dsh-d365-kit"
 ```
 
-`dsh-d365-kit@<版本>` 是从 **npm registry** 解析的；只发到 GitHub 时，用第二条的 `git+https://` 形式装。`.github/workflows/publish.yml` 会在**每次推 `main` 且 `package.json` 里的版本还没上架时**发布到 npm —— 改版本号、推送，npm 就有了；没改版本号再推，任务绿着退出、什么都不做。`v*` tag 可选，只用来做一致性校验（必须等于 `package.json` 的版本）。
+`dsh-d365-kit@<版本>` 是从 **npm registry** 解析的；只发到 GitHub 时，用第二条的 `git+https://` 形式装。**npm 上目前停在 0.38.1**——发布凭据没配好之前，`.github/workflows/publish.yml` 每次都是空转（任务绿，但什么都没发），所以 0.39 以后的能力要用 Git 方式装。`v*` tag 可选，只用来做一致性校验（必须等于 `package.json` 的版本）。
 
 发布需要下面两种凭据之一，两种都没配时工作流是空转的：
 
@@ -233,6 +246,7 @@ d365_contract action=drift source=dev targets=["sit","uat"] forms=true
 | `metadata.read` | 元数据 `GET` | 读表 / 字段 / 表单 / 视图 / 插件 / 层（默认开启） |
 | `data.read` | 业务数据 `GET` | 读业务记录；不授权时读不到表里的记录 |
 | `data.write` | `POST` / `PATCH` | 新建或修改业务记录（不含删除） |
+| `message.invoke` | `POST` Action | 调用消息 / 自定义操作（另需 `data.write`） |
 | `optionValue.add` | `InsertOptionValue` | 新增选项值（全局或字段本地） |
 | `optionValue.updateLabel` | `UpdateOptionValue` | 改选项标签 |
 | `optionValue.delete` | `DeleteOptionValue` | 永久删除选项值（高危） |
@@ -242,6 +256,14 @@ d365_contract action=drift source=dev targets=["sit","uat"] forms=true
 | `entity.update` | `UpdateEntity` | 改表显示名与描述 |
 | `view.columns` | `UpdateSavedQuery` | 增删系统视图的列 |
 | `layer.remove` | `RemoveActiveCustomizations` | 移除组件最上面的未受管自定义层（高危） |
+| `solution.create` | `POST solutions` | 新建未受管解决方案 |
+| `solution.update` | `PATCH solutions(id)` | 改未受管解决方案的显示名 / 版本 / 描述 |
+| `customapi.create` | `POST customapis` | 新建 Custom API（含请求参数与响应属性） |
+| `customapi.update` | `PATCH customapis(id)` | 改 Custom API 可改字段、增补参数 |
+| `workflow.write` | `PATCH workflows` | 重命名/改描述未受管未激活的工作流、启停、调 Action |
+| `role.admin` | 角色归属与权限 `PATCH` | 改安全角色成员与权限（默认关闭） |
+
+元数据计划只要**有实际改动**，就必须绑定一个解决方案：值由用户在对话里确定（默认值也要用户确认），计划会显示目标解决方案并再问一次；没有任何改动的计划不进入解决方案。
 
 写入是两步：`plan-*` 只读生成计划 → 人在对话（或设置页）确认后 `execute`。执行前会查环境是否正在导入/发布，忙则拒绝；每次执行逐条记进 `.d365/changes/`，计划有 `pending → running → done/failed` 状态，重跑不会重复提交。
 
@@ -277,11 +299,13 @@ d365_contract action=drift source=dev targets=["sit","uat"] forms=true
 | --- | --- |
 | [docs/installation.md](docs/zh/installation.md) | 安装、首次配置、凭据、升级、卸载 |
 | [docs/tools.md](docs/zh/tools.md) | 19 个工具的参数、返回与示例 |
-| [docs/scenarios.md](docs/zh/scenarios.md) | 8 个真实场景的完整走法 |
+| [docs/scenarios.md](docs/zh/scenarios.md) | 12 个真实场景的完整走法 |
 | [docs/permissions.md](docs/zh/permissions.md) | 能力表、写入流程、预检查、安全边界 |
 | [docs/checks.md](docs/zh/checks.md) | 迁移评估、契约漂移、代码检查的规则与置信度 |
 | [docs/troubleshooting.md](docs/zh/troubleshooting.md) | 常见错误码与排查 |
 | [skills/d365-troubleshooting/SKILL.md](skills/d365-troubleshooting/SKILL.md) | Agent skill：从跟踪日志到复现调用的排查流程（插件自己注册，不用复制） |
+| [skills/d365-changes/SKILL.md](skills/d365-changes/SKILL.md) | Agent skill：受控变更的完整流程（方案 → 计划 → 确认 → 审计） |
+| [skills/d365-delivery/SKILL.md](skills/d365-delivery/SKILL.md) | Agent skill：先方案后代码、大文件保留编码打补丁、优先 OOB |
 | [docs/architecture.md](docs/zh/architecture.md) | 模块结构、数据流、如何加一个工具 |
 | [CHANGELOG.md](CHANGELOG.zh-CN.md) | 版本记录 |
 

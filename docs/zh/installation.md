@@ -23,15 +23,17 @@
 plugin_manager install_bundle target="dsh-d365-kit@0.38.1"
 ```
 
-前提是包已经发到 pnpm 配置的 registry——公网 npm 或内网镜像都行。包名没有 scope，不需要配 scope 映射。要装指定版本就写 `dsh-d365-kit@<版本>`。
+前提是包已经发到 pnpm 配置的 registry——公网 npm 或内网镜像都行。包名没有 scope，不需要配 scope 映射。要装指定版本就写 `dsh-d365-kit@<版本>`。**公网 npm 上目前是 0.38.1**：发布凭据没配好之前，`.github/workflows/publish.yml` 会绿着空转，所以 0.39 以后的能力请用方式二。
 
-> **只发 GitHub 不等于发了 npm。** 仓库可以直接用第二种 `git+https://...` 装，`npm install github:<user>/<repo>#<tag>` 也能装；但 `install_bundle target="dsh-d365-kit"` 只有在包进了 registry 之后才解析得到。仓库里带 `.github/workflows/publish.yml`：配好 `NPM_TRUSTED_PUBLISHING` 变量或 `NPM_TOKEN` secret 后，每次推 `main` 且版本号是新的，就会自动发布。
+> **只发 GitHub 不等于发了 npm。** 仓库可以直接用第二种 `git+https://...` 装，`npm install github:<user>/<repo>#<ref>` 也能装；但 `install_bundle target="dsh-d365-kit"` 只有在包进了 registry 之后才解析得到。
 
 ### 方式二：从 Git 安装（不需要 registry）
 
 ```bash
-plugin_manager install_bundle target="git+https://<your-git>/<group>/dsh-d365-kit.git#v0.38.1"
+plugin_manager install_bundle target="git+https://<your-git>/<group>/dsh-d365-kit.git#main"
 ```
+
+`#main` 跟仓库最新提交（当前 0.44.2）；需要固定版本时换成某个 commit SHA。
 
 DSH 用 pnpm 从 git 拉包。装完确认：
 
@@ -128,7 +130,7 @@ d365_metadata resource=entities top=3
 ```bash
 # 从 Git 安装的
 plugin_manager remove_bundle target=dsh-d365-kit
-plugin_manager install_bundle target="git+https://<your-git>/<group>/dsh-d365-kit.git#v0.38.1"
+plugin_manager install_bundle target="git+https://<your-git>/<group>/dsh-d365-kit.git#main"
 ```
 
 改版本号后必须**先 remove 再 install**：link/pnpm 认为包已存在时会返回 `already-installed`，不会替换代码。

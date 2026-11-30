@@ -191,6 +191,52 @@ d365_reports action=compact                         # 把快照 JSON 压成单�
 
 ---
 
+## 10. 新建一个解决方案承接这次改动
+
+```
+这次税号字段要进新解决方案 ContosoCustomizations，发布者用 Contoso，版本 1.0.0.0。
+```
+
+```
+d365_metadata_write action=plan-create-solution environment=dev solution=ContosoCustomizations \
+  publisher=Contoso version=1.0.0.0
+```
+
+计划会先确认发布者存在、显示名默认取唯一名、版本格式合法；确认后 `execute mw...`。新建出来是未受管解决方案。
+
+之后所有有改动的元数据计划，`solutionUniqueName` 都填这个名字；不填会被 `solution-required` 拦下，并提示去问用户——不会偷偷用设置页的默认值。
+
+## 11. 建一个 Custom API 给插件用
+
+```
+建 contoso_ValidateTaxId：全局绑定，输入 string taxId，输出 boolean valid，挂在 ContosoCustomizations 里。
+```
+
+```
+d365_metadata_write action=plan-create-custom-api environment=dev solutionUniqueName=ContosoCustomizations \
+  customApi={"uniqueName":"contoso_ValidateTaxId","displayName":"Validate Tax Id","bindingType":"global", \
+  "inputs":[{"uniqueName":"taxId","displayName":"Tax Id","type":"string"}], \
+  "outputs":[{"uniqueName":"valid","displayName":"Valid","type":"boolean"}]}
+```
+
+`bindingType`、`isFunction`、`allowedStepType`、参数的类型/必填/绑定实体，保存后都不能改；要改只能新建。建完用 `d365_metadata resource=custom_apis` 读回，注册插件后用 `d365_invoke` 或 `d365_workflow_write action=plan-invoke-action` 调。
+
+## 12. 先停掉一个经典工作流再改名
+
+```
+把“Contoso - 回填税号”停掉，名字改成“Contoso - 回填税号（已停用）”。
+```
+
+```
+d365_workflow_write action=plan-setstate environment=dev workflow="Contoso - 回填税号" state=inactive
+d365_workflow_write action=plan-update environment=dev workflow="Contoso - 回填税号" \
+  name="Contoso - 回填税号（已停用）"
+```
+
+启停是 PATCH 那条 `type=2` 的激活行，受管也能停；改名/改描述只对未受管且未激活的工作流开放。两步都要确认卡，且不会触发整个组织的发布。
+
+---
+
 ## 组合用法
 
 | 想问 | 组合 |
@@ -200,3 +246,5 @@ d365_reports action=compact                         # 把快照 JSON 压成单�
 | 这个 MR 能合吗 | `d365_code_check` + `d365_refs` |
 | 环境之间差在哪 | `d365_snapshot` + `d365_diff` + `d365_layers` |
 | 为什么运行时报错 | `d365_refs`（字段/脚本引用）+ `d365_layers`（谁覆盖）+ `d365_diagnose action=health`（作业） |
+| 新建解决方案 / Custom API | `d365_metadata_write action=plan-create-solution` / `plan-create-custom-api` + 权限页勾 `solution.create` / `customapi.create` |
+| 启停 / 改名经典工作流 | `d365_workflow_write action=plan-setstate` / `plan-update`（`workflow.write`） |

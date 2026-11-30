@@ -4,6 +4,15 @@
 
 版本语义：修 bug 升 patch，加工具/加能力升 minor。0.x 期间改名或改动工具面也升 minor，并在小节开头写 **Breaking**。
 
+## 0.44.2
+
+文档刷新；工具、能力与请求行为都没有变化。
+
+- 定位改为「Dynamics 365 CE / Dataverse 的交付工具箱：开发、部署前检查、受控变更与排障」，两份 README 都补了「角色 + 收益」表。「部署助手」的说法夸大了：它评估迁移风险，但不导入/导出解决方案。
+- 两份 README 的能力表补齐 19 项（含 `solution.create/update`、`customapi.create/update`、`workflow.write`、`role.admin`、`message.invoke`），写入说明补上「有改动的计划必须由用户确认解决方案」，skill 列全三个，并新增三个场景：建解决方案、建 Custom API、先停用再改名经典工作流。
+- 安装示例按实际发布状态写：npm 上仍是 0.38.1；Git 安装用 `#main`（当前 0.44.2）。发布凭据（`NPM_TRUSTED_PUBLISHING` 或 `NPM_TOKEN`）没配好之前，发布工作流是空转的。同样的修正进了 `INSTALL*.md` 与 `docs/*/installation.md`。
+- 架构说明补上新模块（`permission.js`、`confirm.js`、`customapi-actions.js`、`workflow-actions.js`）和当前模块数。
+
 ## 0.44.1
 
 - 在未注入提问服务的会话里（例如关闭批准提示的会话），写入不再报 `ctx.get is not a function`。工具现在拿到的上下文继承宿主上下文，而不是丢掉了 `get`、`effect`、`inject` 的展开副本。

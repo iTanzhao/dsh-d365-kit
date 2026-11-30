@@ -2,15 +2,28 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-A **development and deployment assistant** for Dynamics 365 CE / Dataverse, installed as a [DeepSeek Harness](https://github.com/deepseek-ai) bundle.
+A **delivery toolkit for Dynamics 365 CE / Dataverse: development, pre-deployment checks, controlled changes and troubleshooting**, installed as a [DeepSeek Harness](https://github.com/deepseek-ai) bundle.
 It turns a real D365 organization into something an agent can query directly: metadata, solution layers, snapshot diffs, references, migration risk, the impact of code changes, and controlled writes.
 
-> Eighteen tools, one settings page. Read-only by default: tick a capability and it may do exactly that — even metadata reads are a tick of "Read metadata", on by default.
+> Nineteen tools, one settings page, three bundled skills. Read-only by default: tick a capability and it may do exactly that — even metadata reads are a tick of "Read metadata", on by default.
 
 ```
 You: which forms and views still use the contoso_customertier field on account in DEV?
 agent: 17 forms, 64 views (62 columns / 50 filters), 0 business processes …
 ```
+
+---
+
+## Who it is for
+
+| Role | Question they bring | What they get |
+| --- | --- | --- |
+| Developer | Will this MR's JS / C# break in UAT? | Field, form-event, handler, assembly-version and plug-in-step checks; anything static analysis can't decide lands in a manual-confirmation list |
+| Release owner | Will this solution overwrite someone's layer or drop option values in SIT / UAT? | Per-component layer shadowing, missing components, version and option-set-value report; writes also check whether the environment is mid-import |
+| Support / ops | Why does the plug-in fail, and where is the time going? | Trace logs grouped by signature, duration hotspots, a reproducible call; a business-data read without its grant reports exactly which one is missing |
+| Admin / delivery lead | Who may change what, and what actually changed? | Per-environment grants, two-step writes, plans and a change ledger; a refused agent cannot route around the gate |
+
+The common thread: **the conclusion is in the conversation, the evidence is on disk**. No clicking through the maker portal page by page, and no hand-rolled token against the Web API.
 
 ---
 
@@ -65,7 +78,7 @@ Most day-to-day friction in D365 projects is not "can't write code", it is **inf
 
 | Tool | Purpose |
 | --- | --- |
-| `d365_metadata_write` | Add/update/delete option values, add/update/delete fields, rename a table, add or remove system view columns; `plan-*` only produces a plan, `execute` requires manual confirmation |
+| `d365_metadata_write` | Add/update/delete option values, add/update/delete fields, rename a table, add or remove system view columns, remove a custom layer, create/update an unmanaged solution, create/update a Custom API; a plan with real changes must bind a user-confirmed solution; `plan-*` only produces a plan, `execute` requires manual confirmation |
 | `d365_workflow_write` | Classic workflows, actions and business rules: rename/re-describe an unmanaged, inactive definition, activate/deactivate, or invoke a custom action; `plan-*` then `execute` with manual confirmation (`workflow.write`) |
 
 ### Migration and checks
@@ -120,17 +133,17 @@ The UI language follows DSH (Chinese / English). The environment inventory and `
 Prerequisites: DSH desktop; network access to `*.dynamics.com`; a read-only application user (ClientId + secret).
 
 ```bash
-# From npm (shortest, upgradeable; works once the package is published)
+# From npm (latest on npm is currently 0.38.1)
 plugin_manager install_bundle target="dsh-d365-kit@0.38.1"
 
-# From Git (no registry needed, pin a tag)
-plugin_manager install_bundle target="git+https://<your-git>/<group>/dsh-d365-kit.git#v0.38.1"
+# From Git (latest repo state, currently 0.44.2; replace main with a commit to pin)
+plugin_manager install_bundle target="git+https://<your-git>/<group>/dsh-d365-kit.git#main"
 
 # From a local directory (link: code changes take effect immediately)
 plugin_manager install_bundle target="D:\path\to\dsh-d365-kit"
 ```
 
-`dsh-d365-kit@<version>` is resolved from the **npm registry**; a GitHub repository alone is reachable through the `git+https://` form (that is how the second command works today). `.github/workflows/publish.yml` publishes to npm **on every push to `main` whose `package.json` version is not on the registry yet** — bump the version, push, and npm gets it; push without a bump and the job exits green without doing anything. A `v*` tag is optional and only acts as a consistency check (it must equal the version in `package.json`).
+`dsh-d365-kit@<version>` is resolved from the **npm registry**; a GitHub repository alone is reachable through the `git+https://` form (that is how the second command works today). **npm is still at 0.38.1**: until publishing credentials are configured, `.github/workflows/publish.yml` is a green no-op (the job succeeds, nothing is published), so anything after 0.39 has to be installed from Git. A `v*` tag is optional and only acts as a consistency check (it must equal the version in `package.json`).
 
 Publishing needs one of two credentials, and the workflow stays a no-op until one exists:
 
@@ -233,6 +246,7 @@ An environment with no entry has never been configured and gets only `metadata.r
 | `metadata.read` | metadata `GET` | Read tables / fields / forms / views / plugins / layers (on by default) |
 | `data.read` | business-data `GET` | Read business records; without it the records in tables are unreadable |
 | `data.write` | `POST` / `PATCH` | Create or update business records (no delete) |
+| `message.invoke` | `POST` Action | Invoke a message / custom action (also needs `data.write`) |
 | `optionValue.add` | `InsertOptionValue` | Add an option value (global or attribute-local) |
 | `optionValue.updateLabel` | `UpdateOptionValue` | Change an option label |
 | `optionValue.delete` | `DeleteOptionValue` | Permanently delete an option value (high risk) |
@@ -242,6 +256,14 @@ An environment with no entry has never been configured and gets only `metadata.r
 | `entity.update` | `UpdateEntity` | Change a table's display name and description |
 | `view.columns` | `UpdateSavedQuery` | Add or remove system view columns |
 | `layer.remove` | `RemoveActiveCustomizations` | Remove a component's top-most unmanaged layer (high risk) |
+| `solution.create` | `POST solutions` | Create an unmanaged solution |
+| `solution.update` | `PATCH solutions(id)` | Change an unmanaged solution's display name / version / description |
+| `customapi.create` | `POST customapis` | Create a Custom API with request parameters and response properties |
+| `customapi.update` | `PATCH customapis(id)` | Change a Custom API's editable fields and add parameters |
+| `workflow.write` | `PATCH workflows` | Rename/re-describe an unmanaged inactive workflow, activate/deactivate, invoke an action |
+| `role.admin` | role membership and privilege `PATCH` | Change security-role members and privileges (off by default) |
+
+A metadata plan with **real changes** must bind a solution: the value is chosen by the user in the conversation (the configured default is only a prompt to confirm), the plan shows the target solution and asks again; a plan that changes nothing is not carried into any solution.
 
 Writes take two steps: `plan-*` generates a plan read-only → a human confirms in the conversation (or the settings page) → `execute`. Before execution it checks whether the environment is importing/publishing and refuses if it is busy; every execution is recorded item by item in `.d365/changes/`, plans move through `pending → running → done/failed`, and a re-run does not submit twice.
 
@@ -277,11 +299,13 @@ See [docs/en/permissions.md](docs/en/permissions.md) for details.
 | --- | --- |
 | [docs/en/installation.md](docs/en/installation.md) | Installation, first-time setup, credentials, upgrade, uninstall |
 | [docs/en/tools.md](docs/en/tools.md) | Parameters, return values and examples for the 19 tools |
-| [docs/en/scenarios.md](docs/en/scenarios.md) | Complete walkthroughs for 8 real scenarios |
+| [docs/en/scenarios.md](docs/en/scenarios.md) | Complete walkthroughs for 12 real scenarios |
 | [docs/en/permissions.md](docs/en/permissions.md) | Capability table, write flow, pre-flight check, safety boundary |
 | [docs/en/checks.md](docs/en/checks.md) | Rules and confidence levels for migration assessment, contract drift and code checks |
 | [docs/en/troubleshooting.md](docs/en/troubleshooting.md) | Common error codes and troubleshooting |
 | [skills/d365-troubleshooting/SKILL.md](skills/d365-troubleshooting/SKILL.md) | Agent skill: how to work a plug-in failure from trace to reproduction (registered by the plugin, no copy needed) |
+| [skills/d365-changes/SKILL.md](skills/d365-changes/SKILL.md) | Agent skill: the full controlled-change flow (proposal → plan → confirm → audit) |
+| [skills/d365-delivery/SKILL.md](skills/d365-delivery/SKILL.md) | Agent skill: propose before coding, patch large files with encoding preserved, prefer OOB |
 | [docs/en/architecture.md](docs/en/architecture.md) | Module layout, data flow, how to add a tool |
 | [CHANGELOG.md](CHANGELOG.md) | Version history |
 

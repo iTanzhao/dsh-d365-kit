@@ -21,15 +21,17 @@
 plugin_manager install_bundle target="dsh-d365-kit@0.38.1"
 ```
 
-前提是包已经发到 pnpm 用的那个 registry——公网 npm 或公司内网镜像都行。包名没有 scope，不需要配 scope 映射。
+前提是包已经发到 pnpm 用的那个 registry——公网 npm 或公司内网镜像都行。包名没有 scope，不需要配 scope 映射。**公网 npm 上目前只有 0.38.1**；发布凭据没配好之前，工作流会绿着空转，0.39 以后请用方式二。
 
-> 只推 GitHub 不等于进了 registry：只有 GitHub 仓库时用方式二（或 `npm install github:<user>/<repo>#<tag>`）。`.github/workflows/publish.yml` 会在每次推 `main` 且 `package.json` 版本还没上架时自动发布 —— 前提是配了 `NPM_TRUSTED_PUBLISHING` 变量（trusted publishing）或 `NPM_TOKEN` secret。
+> 只推 GitHub 不等于进了 registry：只有 GitHub 仓库时用方式二（或 `npm install github:<user>/<repo>#<ref>`）。仓库里带 `.github/workflows/publish.yml`，但配好 `NPM_TRUSTED_PUBLISHING` 变量或 `NPM_TOKEN` secret 之前不会真的发布。
 
 ### 方式二：从 Git 装（不需要 registry）
 
 ```
-plugin_manager install_bundle target="git+https://<你的 Git>/<group>/dsh-d365-kit.git#v0.38.1"
+plugin_manager install_bundle target="git+https://<你的 Git>/<group>/dsh-d365-kit.git#main"
 ```
+
+`#main` 跟最新提交（当前 0.44.2）；要固定版本就换成某个 commit SHA。
 
 ### 方式三：从本地目录装
 

@@ -9,7 +9,7 @@
 ```
 index.js      # Host 侧：注册 19 个工具、挂设置页的 HTTP 路由
 client.js     # Web 侧：设置页（六个标签，无构建步骤，直接是浏览器模块）
-lib/*.js      # Host 侧全部逻辑（51 个模块）
+lib/*.js      # Host 侧全部逻辑（57 个模块）
 ```
 
 零运行时依赖：只用 Node 内置的 `fetch` / `fs` / `path`。没有 TypeScript、没有打包器、没有 `node_modules`。
@@ -26,6 +26,8 @@ lib/*.js      # Host 侧全部逻辑（51 个模块）
 ```
 lib/
   client.js           Dataverse Web API 客户端：拼 URL、分页、重试、权限闸、令牌
+  permission.js       统一权限拒绝模型：能力名、用户可读报告、直连令牌/API 的拦截规则
+  confirm.js          确认面解析；没有提问面时把写入转成 approval-required，而不是静默执行
   auth.js             Entra ID 客户端凭据流；令牌按凭据指纹缓存
   config.js           配置加载/归一化；configFile 回退链；密钥解析
   resources.js        20 类元数据资源的查询定义与字段映射
@@ -34,6 +36,8 @@ lib/
   retention.js        保留策略、磁盘统计、清理、压缩
   write-policy.js     能力表（CAPABILITIES）与按环境的授权判定
   write-actions.js    全部写操作的 planner 与 executor（唯一改环境的代码）
+  customapi-actions.js Custom API 的 planner：创建（深插入参数）与更新（不可变字段校验）
+  workflow-actions.js 经典工作流的 planner：改名/改描述、启停激活行、调用 Action
   write-store.js      计划与变更记录的读写、计划状态机
   preflight.js        执行前空闲检查（msdyn_solutionhistories）
   settings-store.js   设置页的数据层（环境、权限、常规参数、GitLab）
@@ -50,7 +54,7 @@ lib/
   data-migrate.js     业务记录跨环境迁移（计划、lookup 解析、写入、run 记录）
   tool-environments.js `d365_envs`：list / check / save / remove（`tool-configure.js` 已删，save 与 remove 并到这里）
   tool-ops.js         `d365_diagnose`：health / trace-* / perf-*——活仍在 `tool-health.js`、`tool-trace.js`、`tool-perf.js`（以及 `health.js`）
-  tool-*.js           其余 16 个工具，一个文件一个工具（或一组相关的）
+  tool-*.js           其余工具，一个文件一个工具（或一组相关的）
 ```
 
 ## 数据流

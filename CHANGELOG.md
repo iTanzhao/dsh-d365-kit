@@ -4,6 +4,15 @@
 
 Versioning: bug fixes bump the patch, new tools/capabilities bump the minor. While the package is 0.x, a rename or a changed tool surface also bumps the minor, and the section starts with **Breaking**.
 
+## 0.44.2
+
+Documentation refresh; no tool, capability or wire-behaviour change.
+
+- Positioning is now "delivery toolkit for Dynamics 365 CE / Dataverse: development, pre-deployment checks, controlled changes and troubleshooting", with a role/benefit table on both READMEs. "Deployment assistant" overstated the kit: it assesses migration risk but does not import or export solutions.
+- Both READMEs now list all 19 tools' capabilities (19 capabilities, including `solution.create/update`, `customapi.create/update`, `workflow.write`, `role.admin`, `message.invoke`), the solution-binding rule, all three bundled skills, and three new scenarios: create a solution, create a Custom API, deactivate then rename a classic workflow.
+- Install examples are truthful about what is published: npm still serves 0.38.1, and Git installs use `#main` (currently 0.44.2) because the publish workflow is a no-op until `NPM_TRUSTED_PUBLISHING` or `NPM_TOKEN` exists. The same correction is in `INSTALL*.md` and `docs/*/installation.md`.
+- Architecture notes list the newer modules (`permission.js`, `confirm.js`, `customapi-actions.js`, `workflow-actions.js`) and the current module count.
+
 ## 0.44.1
 
 - Writes no longer fail with `ctx.get is not a function` in sessions that do not inject the question service, such as a session with approval prompts disabled. The tools now receive a context that inherits the host context instead of a spread copy that dropped `get`, `effect` and `inject`.

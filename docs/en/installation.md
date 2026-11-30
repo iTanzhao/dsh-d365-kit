@@ -23,15 +23,17 @@ A read-only application user is enough; for the write capabilities, messages suc
 plugin_manager install_bundle target="dsh-d365-kit@0.38.1"
 ```
 
-Works once the package is published to the registry pnpm is configured against — public npm or an internal mirror. The package has no scope, so no scope mapping is needed. To install a specific version pin it as `dsh-d365-kit@<version>`.
+Works once the package is published to the registry pnpm is configured against — public npm or an internal mirror. The package has no scope, so no scope mapping is needed. To install a specific version pin it as `dsh-d365-kit@<version>`. **The public npm package is still 0.38.1**: until publishing credentials are configured, `.github/workflows/publish.yml` succeeds without publishing, so 0.39+ features come from option 2.
 
-> **GitHub alone is not a registry.** A repository on GitHub is reachable directly through the `git+https://...` spec (option 2), and plain `npm install` can also take `github:<user>/<repo>#<tag>`; but `install_bundle target="dsh-d365-kit"` only resolves after the package is published to a registry. The repo ships `.github/workflows/publish.yml`: once either the `NPM_TRUSTED_PUBLISHING` variable or the `NPM_TOKEN` secret exists, every push to `main` with a new `package.json` version is published for you.
+> **GitHub alone is not a registry.** A repository on GitHub is reachable directly through the `git+https://...` spec (option 2), and plain `npm install` can also take `github:<user>/<repo>#<ref>`; but `install_bundle target="dsh-d365-kit"` only resolves after the package is published to a registry.
 
 ### Option 2: install from Git (no registry needed)
 
 ```bash
-plugin_manager install_bundle target="git+https://<your-git>/<group>/dsh-d365-kit.git#v0.38.1"
+plugin_manager install_bundle target="git+https://<your-git>/<group>/dsh-d365-kit.git#main"
 ```
+
+`#main` tracks the latest commit (currently 0.44.2); pin a commit SHA instead when you need a fixed version.
 
 DSH pulls the package from git with pnpm. After installing, check:
 
@@ -128,7 +130,7 @@ If both return content, it works. The first `d365_snapshot` pulls the full metad
 ```bash
 # installed from Git
 plugin_manager remove_bundle target=dsh-d365-kit
-plugin_manager install_bundle target="git+https://<your-git>/<group>/dsh-d365-kit.git#v0.38.1"
+plugin_manager install_bundle target="git+https://<your-git>/<group>/dsh-d365-kit.git#main"
 ```
 
 After changing the version number you must **remove first, then install**: link/pnpm returns `already-installed` when it believes the package exists, and does not replace the code.

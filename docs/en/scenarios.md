@@ -191,6 +191,52 @@ For the retention policy and automatic cleanup, see [tools.md](tools.md#d365_rep
 
 ---
 
+## 10. Create a solution to carry this change
+
+```
+The tax-id field goes into a new solution ContosoCustomizations, publisher Contoso, version 1.0.0.0.
+```
+
+```
+d365_metadata_write action=plan-create-solution environment=dev solution=ContosoCustomizations \
+  publisher=Contoso version=1.0.0.0
+```
+
+The plan first confirms the publisher exists, defaults the display name to the unique name, and checks the version format; then `execute mw...`. The result is an unmanaged solution.
+
+From then on, every metadata plan with real changes must name it in `solutionUniqueName`. Omitting it is refused with `solution-required`, which tells the agent to ask the user — the settings default is never applied silently.
+
+## 11. Create a Custom API for a plug-in
+
+```
+Create contoso_ValidateTaxId: global binding, input string taxId, output boolean valid, in ContosoCustomizations.
+```
+
+```
+d365_metadata_write action=plan-create-custom-api environment=dev solutionUniqueName=ContosoCustomizations \
+  customApi={"uniqueName":"contoso_ValidateTaxId","displayName":"Validate Tax Id","bindingType":"global", \
+  "inputs":[{"uniqueName":"taxId","displayName":"Tax Id","type":"string"}], \
+  "outputs":[{"uniqueName":"valid","displayName":"Valid","type":"boolean"}]}
+```
+
+`bindingType`, `isFunction`, `allowedStepType`, and a parameter's type/optional/bound entity cannot be changed after save; recreate instead. Read it back with `d365_metadata resource=custom_apis`, and after registering the plug-in call it via `d365_invoke` or `d365_workflow_write action=plan-invoke-action`.
+
+## 12. Deactivate a classic workflow before renaming it
+
+```
+Stop "Contoso - Backfill Tax Id" and rename it to "Contoso - Backfill Tax Id (disabled)".
+```
+
+```
+d365_workflow_write action=plan-setstate environment=dev workflow="Contoso - Backfill Tax Id" state=inactive
+d365_workflow_write action=plan-update environment=dev workflow="Contoso - Backfill Tax Id" \
+  name="Contoso - Backfill Tax Id (disabled)"
+```
+
+Activation/deactivation PATCHes the `type=2` activation row and works even for managed workflows; rename/re-describe is limited to unmanaged, inactive definitions. Both need a confirmation card, and neither triggers an organization-wide publish.
+
+---
+
 ## Combined usage
 
 | Question | Combination |
@@ -200,3 +246,5 @@ For the retention policy and automatic cleanup, see [tools.md](tools.md#d365_rep
 | Can this MR merge | `d365_code_check` + `d365_refs` |
 | Where do the environments differ | `d365_snapshot` + `d365_diff` + `d365_layers` |
 | Why does it fail at runtime | `d365_refs` (field/script references) + `d365_layers` (who overrides) + `d365_diagnose action=health` (jobs) |
+| Create a solution / Custom API | `d365_metadata_write action=plan-create-solution` / `plan-create-custom-api` with `solution.create` / `customapi.create` ticked |
+| Activate, deactivate or rename a classic workflow | `d365_workflow_write action=plan-setstate` / `plan-update` (`workflow.write`) |

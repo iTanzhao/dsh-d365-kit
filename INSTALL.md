@@ -22,15 +22,17 @@ For the complete steps, see [docs/en/installation.md](docs/en/installation.md).
 plugin_manager install_bundle target="dsh-d365-kit@0.38.1"
 ```
 
-This needs the package to be published to the registry pnpm uses — public npm or an internal mirror. The name has no scope, so no scope mapping is required.
+This needs the package to be published to the registry pnpm uses — public npm or an internal mirror. The name has no scope, so no scope mapping is required. **npm currently has 0.38.1 only**; the publish workflow is a green no-op until `NPM_TRUSTED_PUBLISHING` or `NPM_TOKEN` is configured, so 0.39+ features need option 2.
 
-> Publishing to GitHub does not put the package in a registry: with only a GitHub repo, use option 2 (or `npm install github:<user>/<repo>#<tag>`). `.github/workflows/publish.yml` publishes on every push to `main` whose `package.json` version is not on npm yet, once either the `NPM_TRUSTED_PUBLISHING` variable (trusted publishing) or the `NPM_TOKEN` secret exists.
+> Publishing to GitHub does not put the package in a registry: with only a GitHub repo, use option 2 (or `npm install github:<user>/<repo>#<ref>`).
 
 ### Option 2: Install from Git (no registry needed)
 
 ```
-plugin_manager install_bundle target="git+https://<your Git>/<group>/dsh-d365-kit.git#v0.38.1"
+plugin_manager install_bundle target="git+https://<your Git>/<group>/dsh-d365-kit.git#main"
 ```
+
+`#main` tracks the latest commit (currently 0.44.2); replace it with a commit SHA to pin.
 
 ### Option 3: Install from a local directory
 
