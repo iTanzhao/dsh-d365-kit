@@ -4,6 +4,16 @@
 
 版本语义：修 bug 升 patch，加工具/加能力升 minor。0.x 期间改名或改动工具面也升 minor，并在小节开头写 **Breaking**。
 
+## 0.41.0
+
+`d365_metadata_write` 现在可以创建和修改解决方案，这是"每次元数据改动都要说明落在哪个解决方案"的第一步。
+
+- 新增 `plan-create-solution`（唯一名、显示名、版本、描述、发布者）和 `plan-update-solution`（只收真正变化的字段）。两者复用现有的计划 / 确认 / 变更记录链路，`execute` 仍在对话里弹卡片确认后才写入。
+- 只写未受管解决方案：受管名称在计划阶段、发出任何请求之前就被拒绝。创建必须给一个已存在的发布者，并用 `publisherid@odata.bind` 绑定。
+- 新增能力 `solution.create`（`POST solutions`）和 `solution.update`（`PATCH solutions(id)`），默认关闭，执行前再校验一次。
+- 校验都在计划阶段：`invalid-solution-name`、`invalid-solution-version`（`1.0.0.0` 形状）、`publisher-required`、`unknown-publisher`、`solution-exists`、`unknown-solution`。没有任何差异的更新不生成操作。
+- 暂时不做删除解决方案；经典工作流的写入、以及所有元数据计划强制绑定解决方案，放在后面。
+
 ## 0.40.0
 
 交付规则固化成随包 skill，不再每次会话重新交代。

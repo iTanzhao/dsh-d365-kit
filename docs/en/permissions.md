@@ -50,6 +50,8 @@ Configured in `d365.config.json`:
 | `layer.remove` | `RemoveActiveCustomizations` | Layer | **Permanently remove** the top-most unmanaged layer of a component (high risk; tables, fields, global option sets, forms, views, workflows, web resources, plug-ins, custom APIs) |
 | `role.admin` | `Associate` / `AddPrivilegesRole` | Security role | Assign or remove a role for a user or team, add or remove privileges on a role (high risk: one mistake can open data to people who should not see it) |
 | `message.invoke` | any `POST` action | Message | Call one Dataverse message. The message is implemented by the target environment's plug-ins, so it may write data, send notifications or call external systems (high risk; every call is confirmed in the chat) |
+| `solution.create` | `POST solutions` | Solution | Create an **unmanaged** solution; the publisher must already exist, managed solutions are always refused |
+| `solution.update` | `PATCH solutions(id)` | Solution | Change an unmanaged solution's display name / version / description; managed solutions are always refused |
 
 Tick them per environment under Permissions in the settings page; "Copy to all environments" is supported.
 

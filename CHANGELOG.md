@@ -4,6 +4,16 @@
 
 Versioning: bug fixes bump the patch, new tools/capabilities bump the minor. While the package is 0.x, a rename or a changed tool surface also bumps the minor, and the section starts with **Breaking**.
 
+## 0.41.0
+
+Solutions can now be created and updated from `d365_metadata_write`, as the first step of the "every metadata change names its solution" work.
+
+- New actions `plan-create-solution` (uniquename, friendly name, version, description, publisher) and `plan-update-solution` (only fields that actually differ). Both use the existing plan / confirmation / change-ledger path, so `execute` still asks in the chat before writing.
+- Only unmanaged solutions are written: a managed name is refused while planning, before any request. Creating requires an existing publisher, and the new solution is bound to it with `publisherid@odata.bind`.
+- New capabilities `solution.create` (`POST solutions`) and `solution.update` (`PATCH solutions(id)`), both off by default and re-checked at execute time.
+- Validation happens at plan time: `invalid-solution-name`, `invalid-solution-version` (`1.0.0.0` shape), `publisher-required`, `unknown-publisher`, `solution-exists`, `unknown-solution`. Updating with no differences plans nothing.
+- Solution delete is deliberately absent for now; classic workflow write and the mandatory solution binding for every metadata plan come later.
+
 ## 0.40.0
 
 Delivery rules ship as a bundled skill instead of being re-explained in every session.

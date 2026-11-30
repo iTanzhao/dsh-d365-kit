@@ -595,6 +595,8 @@ Metadata changes. **`plan-*` actions are read-only** and only produce a plan; `e
 | `plan-update-entity` | `entity`, `displayName` | Change the table display name and description |
 | `plan-view-columns` | `view`, `addColumns` / `removeColumns` | Add or remove system view columns |
 | `plan-remove-layer` | `component`, `componentType` (11 types, see the end of this section), `acknowledge: true` | Remove the top-most unmanaged layer of a component (high risk) |
+| `plan-create-solution` | `solution`, `publisher`; optional `friendlyName`, `version`, `description` | Create an **unmanaged** solution; version defaults to `1.0.0.0`, the publisher must already exist |
+| `plan-update-solution` | `solution`; optional `friendlyName`, `version`, `description` | Change an unmanaged solution's display name / version / description; no operation is planned when nothing differs |
 | `list` | — | List pending plans |
 | `execute` | `planId` | Show a confirmation card and run after approval |
 | `cancel` | `planId` | Cancel a pending plan |
@@ -607,6 +609,8 @@ Common parameters:
 | `solutionUniqueName` | Unique name of the **unmanaged** solution that carries the change; omitted, the settings page default is used. A name that does not exist or is managed fails immediately |
 | `rationale` | Reason for the change, written into the plan and the change record |
 | `force` | `execute`: skip the "environment is publishing / importing" check; use only when that record is confirmed to be stale |
+
+`plan-create-solution` / `plan-update-solution` name the target with `solution` and ignore `solutionUniqueName`; `managed` only accepts `false`, and a managed solution is refused while planning. They require the `solution.create` / `solution.update` capabilities.
 
 `plan-add-attribute` types and parameters:
 

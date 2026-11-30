@@ -597,6 +597,8 @@ manifest 是区分「环境里没有」与「没采到」的唯一依据。全�
 | `plan-update-entity` | `entity`、`displayName` | 改表显示名与描述 |
 | `plan-view-columns` | `view`、`addColumns` / `removeColumns` | 增删系统视图的列 |
 | `plan-remove-layer` | `component`、`componentType`（11 类，见本节末）、`acknowledge: true` | 移除组件最上面的未受管自定义层（高危） |
+| `plan-create-solution` | `solution`、`publisher`；可选 `friendlyName`、`version`、`description` | 新建**未受管**解决方案；版本默认 `1.0.0.0`，发布者必须已存在 |
+| `plan-update-solution` | `solution`；可选 `friendlyName`、`version`、`description` | 改未受管解决方案的显示名 / 版本 / 描述；没有变化时不生成操作 |
 | `list` | — | 列待确认计划 |
 | `execute` | `planId` | 弹确认卡片，批准后执行 |
 | `cancel` | `planId` | 取消待确认计划 |
@@ -609,6 +611,8 @@ manifest 是区分「环境里没有」与「没采到」的唯一依据。全�
 | `solutionUniqueName` | 承载改动的**未受管**解决方案唯一名；省略用设置页的默认值。名字不存在或受管会直接报错 |
 | `rationale` | 变更理由，写进计划与变更记录 |
 | `force` | `execute`：跳过「环境正在发布/导入」检查，只用于确认那条记录是残留 |
+
+`plan-create-solution` / `plan-update-solution` 用 `solution` 指定目标解决方案，不读 `solutionUniqueName`；`managed` 只接受 `false`，受管解决方案在计划阶段就会被拒绝。两者分别需要 `solution.create` / `solution.update` 能力。
 
 `plan-add-attribute` 的类型与参数：
 

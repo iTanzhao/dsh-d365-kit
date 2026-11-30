@@ -50,6 +50,8 @@
 | `layer.remove` | `RemoveActiveCustomizations` | 组件层 | **永久移除**组件最上面的未受管自定义层（高危；支持表、字段、选项集、表单、视图、流程、Web 资源、插件、自定义 API） |
 | `role.admin` | `Associate` / `AddPrivilegesRole` | 安全角色 | 给用户/团队加角色、移除角色、给角色加或减权限（高危：一次误操作可以把数据开给不该看到的人） |
 | `message.invoke` | 任意 `POST` action | 消息 | 调一条 Dataverse 消息。消息由目标环境的插件实现，可能写数据、发通知或调外部系统（高危，每次调用都在对话里确认） |
+| `solution.create` | `POST solutions` | 解决方案 | 新建**未受管**解决方案；发布者必须已存在，受管一律拒绝 |
+| `solution.update` | `PATCH solutions(id)` | 解决方案 | 改未受管解决方案的显示名 / 版本 / 描述；受管一律拒绝 |
 
 设置页「权限」里按环境勾选，支持「复制到其他环境」。
 
