@@ -607,11 +607,19 @@ Common parameters:
 | Parameter | Description |
 | --- | --- |
 | `environment` | Target environment key |
-| `solutionUniqueName` | Unique name of the **unmanaged** solution that carries the change; omitted, the settings page default is used. A name that does not exist or is managed fails immediately |
+| `solutionUniqueName` | **Required**: unique name of the unmanaged solution the user chose in this conversation. It never falls back to the settings default; omitting it fails with `solution-required`. A name that does not exist or is managed also fails immediately |
 | `rationale` | Reason for the change, written into the plan and the change record |
 | `force` | `execute`: skip the "environment is publishing / importing" check; use only when that record is confirmed to be stale |
 
 `plan-create-solution` / `plan-update-solution` name the target with `solution` and ignore `solutionUniqueName`; `managed` only accepts `false`, and a managed solution is refused while planning. They require the `solution.create` / `solution.update` capabilities.
+
+Every metadata plan (`plan-add-options` … `plan-update-entity`, `plan-remove-layer`) must pass `solutionUniqueName`, and it must be the solution the user chose in this conversation:
+
+- the user agreed to the settings default → pass the default name;
+- the user named another solution → pass that name;
+- there is none yet → create one with `plan-create-solution`, then pass the new name.
+
+The plan text and the confirmation card both show "Solution: X"; `execute` re-checks that it still exists and is unmanaged. A missing, unknown or managed name is refused rather than silently falling back to the default.
 
 `plan-add-attribute` types and parameters:
 

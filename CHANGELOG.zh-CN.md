@@ -4,6 +4,14 @@
 
 版本语义：修 bug 升 patch，加工具/加能力升 minor。0.x 期间改名或改动工具面也升 minor，并在小节开头写 **Breaking**。
 
+## 0.43.0
+
+**Breaking** —— 每个元数据计划现在都必须指定解决方案，工具不再自动套用配置里的默认值。
+
+- `d365_metadata_write` 的元数据计划缺少 `solutionUniqueName` 时直接报 `solution-required`。错误会要求 agent 先向用户要解决方案：配置里的默认项、另一个已有解决方案，或先用 `plan-create-solution` 新建。
+- 计划会记录解决方案，计划文本和确认卡片都会显示它；`execute` 前还会再校验它仍然存在且未受管。
+- `solutionUniqueName` 的参数说明、文档和 `d365-changes` skill 都改为：该值必须由用户在对话里选定；设置页的默认值只是“拿去问用户”的建议，不会被静默套用。
+
 ## 0.42.0
 
 经典工作流现在可以改名、启用/停用、调用自定义操作，不用碰 XAML。

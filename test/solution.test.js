@@ -5,7 +5,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { planSolutionCreate, planSolutionUpdate, executePlan } from '../lib/write-actions.js'
+import { planSolutionCreate, planSolutionUpdate, planOptionAdd, executePlan } from '../lib/write-actions.js'
 
 const ENV = {
   key: 'solution-test',
@@ -140,6 +140,62 @@ test('updating a managed solution is refused', async () => {
       planSolutionUpdate(config(), ENV.key, { solution: 'Managed', friendlyName: 'X' }),
       (error) => error.code === 'managed-solution',
     )
+  } finally {
+    restore()
+  }
+})
+
+test('a metadata plan without a solution is refused before any request', async () => {
+  const original = globalThis.fetch
+  let calls = 0
+  globalThis.fetch = async () => {
+    calls += 1
+    throw new Error('no request should be made without a solution')
+  }
+  try {
+    await assert.rejects(
+      planOptionAdd(config(), ENV.key, { optionSetName: 'contoso_tax', labels: ['1|One'] }),
+      (error) => error.code === 'solution-required' && /solution/i.test(error.message),
+    )
+    assert.equal(calls, 0)
+  } finally {
+    globalThis.fetch = original
+  }
+})
+
+test('a metadata plan refuses a managed solution', async () => {
+  const restore = withFetch([['/solutions?', {
+    value: [{ uniquename: 'Managed', ismanaged: true }],
+  }]])
+  try {
+    await assert.rejects(
+      planOptionAdd(config(), ENV.key, {
+        optionSetName: 'contoso_tax',
+        labels: ['1|One'],
+        solutionUniqueName: 'Managed',
+      }),
+      (error) => error.code === 'managed-solution',
+    )
+  } finally {
+    restore()
+  }
+})
+
+test('a metadata plan writes the chosen solution onto every operation', async () => {
+  const restore = withFetch([
+    ['/solutions?', { value: [{ uniquename: 'ContosoCustomizations', ismanaged: false }] }],
+    ['/GlobalOptionSets(', {
+      Name: 'contoso_tax',
+      Options: [{ Value: 1, Label: { UserLocalizedLabel: { Label: 'Existing' } } }],
+    }],
+  ])
+  try {
+    const plan = await planOptionAdd(config(), ENV.key, {
+      optionSetName: 'contoso_tax',
+      labels: ['2|Two'],
+      solutionUniqueName: 'ContosoCustomizations',
+    })
+    assert.equal(plan.operations[0].solutionUniqueName, 'ContosoCustomizations')
   } finally {
     restore()
   }

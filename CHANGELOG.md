@@ -4,6 +4,14 @@
 
 Versioning: bug fixes bump the patch, new tools/capabilities bump the minor. While the package is 0.x, a rename or a changed tool surface also bumps the minor, and the section starts with **Breaking**.
 
+## 0.43.0
+
+**Breaking** — every metadata plan must now name a solution, and the tool no longer assumes the configured default.
+
+- `d365_metadata_write` refuses a metadata plan without `solutionUniqueName` (`solution-required`). The error asks the agent to get the solution from the user: the configured default, another existing solution, or one created first with `plan-create-solution`.
+- Plans record the solution, show it in the plan text and in the confirmation card, and `execute` re-checks that it still exists and is unmanaged.
+- The `solutionUniqueName` description, docs and the `d365-changes` skill now state that the value must be chosen by the user in the conversation; the settings default is only a suggestion to ask about, never applied silently.
+
 ## 0.42.0
 
 Classic workflows can now be renamed, activated or deactivated, and their custom actions invoked, without touching XAML.

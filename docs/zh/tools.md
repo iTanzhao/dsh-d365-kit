@@ -609,11 +609,19 @@ manifest 是区分「环境里没有」与「没采到」的唯一依据。全�
 | 参数 | 说明 |
 | --- | --- |
 | `environment` | 目标环境 key |
-| `solutionUniqueName` | 承载改动的**未受管**解决方案唯一名；省略用设置页的默认值。名字不存在或受管会直接报错 |
+| `solutionUniqueName` | **必填**：用户在当前对话里选定的未受管解决方案唯一名。不会回退到设置页默认值，省略会报 `solution-required`。名字不存在或受管也直接报错 |
 | `rationale` | 变更理由，写进计划与变更记录 |
 | `force` | `execute`：跳过「环境正在发布/导入」检查，只用于确认那条记录是残留 |
 
 `plan-create-solution` / `plan-update-solution` 用 `solution` 指定目标解决方案，不读 `solutionUniqueName`；`managed` 只接受 `false`，受管解决方案在计划阶段就会被拒绝。两者分别需要 `solution.create` / `solution.update` 能力。
+
+所有元数据计划（`plan-add-options` … `plan-update-entity`、`plan-remove-layer`）都必须带 `solutionUniqueName`，而且必须是用户在当前对话里确定的那个：
+
+- 用户点头用设置页的默认解决方案 → 传默认名；
+- 用户给出别的名字 → 传那个名字；
+- 还没有 → 先用 `plan-create-solution` 建，再把新名字传进来。
+
+计划文本和确认卡片都会显示“解决方案：X”；`execute` 前会再校验它仍然存在且未受管。没传、传错、传受管的名字都会被拒绝，不会被悄悄替换成默认值。
 
 `plan-add-attribute` 的类型与参数：
 
