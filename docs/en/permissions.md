@@ -74,10 +74,13 @@ The permission configuration is the **only** way into D365. A refusal is not a t
 
 - The tool result names the missing capability (such as `metadata.read`), the environment, and that the call stopped before acquiring a token, so nothing was sent;
 - The only correct next step is to **ask the user to tick that capability for that environment under D365 Toolbox → Permissions, then retry**. Retrying before they grant it cannot succeed, and neither can narrowing the request, switching environments, or switching tools;
+- The result also states the cost of leaving it unticked: until the user grants it, every `d365_*` call that needs the capability stays refused, this request changed nothing, and a retry gets the same refusal;
 - **No bypass**: do not fetch or hand-craft an Entra / Dataverse access token, do not call the Dataverse Web API directly from a shell, script, another tool, or a web request, and do not "just write a script" to get around the policy;
 - The plugin keeps the same rule in the system prompt, and a tool guard refuses shell, script, and web calls that target `login.microsoftonline.com`, `login.windows.net`, `Get-AzAccessToken`, `az account get-access-token`, `*.crm*.dynamics.com`, or `dynamics.com/api/data` before dispatch (`direct-access-blocked`).
 
 There is no switch for this rule and it does not vary by tool, environment, or prompt. Once the user grants the capability the cache refreshes within 2 seconds, and the same call can continue.
+
+The confirmation card before a write cannot be bypassed either: when the session has no question surface, `execute` fails with `approval-required` and writes nothing. That is a session approval setting, not a D365 permission, so ticking a capability on the permissions page cannot replace it.
 
 ## Two-step writes
 

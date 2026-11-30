@@ -73,6 +73,31 @@ export const inject = ['tools']
 let routesAttached = false
 
 /**
+ * Give the tools a context that still resolves host services.
+ *
+ * A Cordis context is a proxy: `get`, `effect` and `inject` are resolved by the
+ * proxy rather than stored as own properties. Spreading it (`{ ...ctx }`) keeps
+ * the data fields and drops exactly those methods, so a tool that later calls
+ * `ctx.get('userQuestions')` dies with "ctx.get is not a function" before it
+ * can ask anything. Inherit the context and override only `tools.register`.
+ * @param ctx - the plugin context.
+ * @param state - shared plugin state handed to `localizeTool`.
+ * @returns the context every tool is registered with.
+ */
+export function toolContextFor(ctx, state) {
+  const toolContext = Object.create(ctx)
+  const tools = Object.create(ctx.tools)
+  tools.register = (definition) => ctx.tools.register(localizeTool(definition, state))
+  Object.defineProperty(toolContext, 'tools', {
+    value: tools,
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  })
+  return toolContext
+}
+
+/**
  * Install the tools and, when a web server is present, the settings routes.
  * @param ctx - host context.
  * @param config - the `config` block from cordis.patch.yml.
@@ -112,15 +137,7 @@ export function apply(ctx, config = {}) {
     ctx.effect(() => disposeGuard)
   }
 
-  const toolContext = {
-    ...ctx,
-    tools: {
-      ...ctx.tools,
-      register(definition) {
-        return ctx.tools.register(localizeTool(definition, state))
-      },
-    },
-  }
+  const toolContext = toolContextFor(ctx, state)
 
   const disposers = [
     registerEnvironments(toolContext, state),

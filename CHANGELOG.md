@@ -4,6 +4,13 @@
 
 Versioning: bug fixes bump the patch, new tools/capabilities bump the minor. While the package is 0.x, a rename or a changed tool surface also bumps the minor, and the section starts with **Breaking**.
 
+## 0.44.1
+
+- Writes no longer fail with `ctx.get is not a function` in sessions that do not inject the question service, such as a session with approval prompts disabled. The tools now receive a context that inherits the host context instead of a spread copy that dropped `get`, `effect` and `inject`.
+- A missing or interrupted confirmation card is reported as `approval-required` with a clear "nothing was written" hint. It is never treated as permission to proceed, and it never falls back to executing the write.
+- A permission refusal now also states what staying unticked costs: the request changed nothing and later calls with the same missing grant keep failing.
+- No change to the permission model itself: the D365 Toolbox → Permissions page remains the only way to grant a capability, and this session approval setting cannot replace a capability.
+
 ## 0.44.0
 
 Custom APIs can now be created and updated from `d365_metadata_write`, without the maker portal.
