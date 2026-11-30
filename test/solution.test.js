@@ -6,6 +6,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 import { planSolutionCreate, planSolutionUpdate, planOptionAdd, executePlan } from '../lib/write-actions.js'
+import { bindSolution } from '../lib/tool-write.js'
 
 const ENV = {
   key: 'solution-test',
@@ -145,22 +146,18 @@ test('updating a managed solution is refused', async () => {
   }
 })
 
-test('a metadata plan without a solution is refused before any request', async () => {
-  const original = globalThis.fetch
-  let calls = 0
-  globalThis.fetch = async () => {
-    calls += 1
-    throw new Error('no request should be made without a solution')
-  }
-  try {
-    await assert.rejects(
-      planOptionAdd(config(), ENV.key, { optionSetName: 'contoso_tax', labels: ['1|One'] }),
-      (error) => error.code === 'solution-required' && /solution/i.test(error.message),
-    )
-    assert.equal(calls, 0)
-  } finally {
-    globalThis.fetch = original
-  }
+test('a plan with nothing to change does not require or keep a solution', () => {
+  const plan = { operations: [], solutionTarget: 'ContosoCustomizations' }
+  bindSolution(plan, undefined, { solutionHint: 'ContosoCustomizations' })
+  assert.equal(plan.solutionTarget, undefined)
+})
+
+test('a changing metadata plan without a solution is refused', () => {
+  const plan = { operations: [{ type: 'InsertOptionValue' }] }
+  assert.throws(
+    () => bindSolution(plan, undefined, { solutionHint: 'ContosoCustomizations' }),
+    (error) => error.code === 'solution-required' && /ContosoCustomizations/.test(error.message),
+  )
 })
 
 test('a metadata plan refuses a managed solution', async () => {

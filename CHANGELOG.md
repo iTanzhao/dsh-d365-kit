@@ -4,6 +4,10 @@
 
 Versioning: bug fixes bump the patch, new tools/capabilities bump the minor. While the package is 0.x, a rename or a changed tool surface also bumps the minor, and the section starts with **Breaking**.
 
+## 0.43.1
+
+- A metadata plan whose comparison finds nothing to change no longer requires `solutionUniqueName` and is not carried into any solution. Only a plan that really writes something must be bound to the user's solution.
+
 ## 0.43.0
 
 **Breaking** — every metadata plan must now name a solution, and the tool no longer assumes the configured default.

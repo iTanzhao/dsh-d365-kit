@@ -621,6 +621,8 @@ Every metadata plan (`plan-add-options` … `plan-update-entity`, `plan-remove-l
 
 The plan text and the confirmation card both show "Solution: X"; `execute` re-checks that it still exists and is unmanaged. A missing, unknown or managed name is refused rather than silently falling back to the default.
 
+When the comparison finds **nothing to change**, the tool returns "nothing to do" and neither asks for a solution nor carries the metadata into one.
+
 `plan-add-attribute` types and parameters:
 
 | `fieldType` | Extra parameters | Default |

@@ -83,7 +83,7 @@ There is no switch for this rule and it does not vary by tool, environment, or p
 
 `plan-*` reads the current state, skips items with no change, writes the operations to a plan file (`.d365/pending-writes/`) and returns the operation list.
 
-Every metadata plan must also name the solution the user chose (`solutionUniqueName`): omitting it fails with `solution-required` and never falls back to the settings default. The plan and the confirmation card show that name, and execute re-checks that it still exists and is unmanaged.
+Every metadata plan that really changes something must also name the solution the user chose (`solutionUniqueName`): omitting it fails with `solution-required` and never falls back to the settings default. The plan and the confirmation card show that name, and execute re-checks that it still exists and is unmanaged. A plan whose comparison finds no change needs no solution and is not carried into one.
 
 | Plan | Constraint |
 | --- | --- |
