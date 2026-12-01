@@ -9,7 +9,7 @@ One DSH bundle in two parts:
 ```
 index.js      # Host side: registers the 19 tools, mounts the settings page HTTP routes
 client.js     # Web side: settings page (six tabs, no build step, a browser module directly)
-lib/*.js      # All Host-side logic (57 modules)
+lib/*.js      # All Host-side logic (58 modules)
 ```
 
 Zero runtime dependencies: only Node's built-in `fetch` / `fs` / `path`. No TypeScript, no bundler, no `node_modules`.
@@ -44,6 +44,7 @@ lib/
   settings-store.js   Settings page data layer (environments, permissions, general params, GitLab)
   settings-http.js    Settings page routes (exact paths on the auth channel)
   contract.js         Contract fact reading, comparison, rendering
+  contract-cache.js   Short-lived cache for plug-in contract facts (forms stay live)
   migrate.js          Migration assessment (layer lookup per component)
   code-check.js       MR check (JS/TS)
   csharp-check.js     MR check (C#)

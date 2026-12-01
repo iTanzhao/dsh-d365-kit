@@ -69,6 +69,7 @@ Treat upstream plugin registrations and visual component references as a **contr
 | `assembly-version-older` | Downstream version is lower than upstream | Warning |
 | `plugin-type-missing` | A type registered upstream is missing downstream | Blocker |
 | `plugin-step-missing` | The type exists but the step for the "message + stage + mode" combination is missing | Blocker |
+| `plugin-step-duplicate` | The same type, message, stage, mode and rank is registered more than once (it runs more than once) | Warning |
 | `form-library-missing` | A web resource referenced by a downstream form does not exist | Blocker |
 | `sitemap-missing` | An upstream custom sitemap is missing downstream | Warning |
 | `handler-missing` | The function named by a form handler cannot be found in the project scripts | Warning |

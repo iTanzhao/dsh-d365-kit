@@ -9,7 +9,7 @@
 ```
 index.js      # Host 侧：注册 19 个工具、挂设置页的 HTTP 路由
 client.js     # Web 侧：设置页（六个标签，无构建步骤，直接是浏览器模块）
-lib/*.js      # Host 侧全部逻辑（57 个模块）
+lib/*.js      # Host 侧全部逻辑（58 个模块）
 ```
 
 零运行时依赖：只用 Node 内置的 `fetch` / `fs` / `path`。没有 TypeScript、没有打包器、没有 `node_modules`。
@@ -43,6 +43,7 @@ lib/
   settings-store.js   设置页的数据层（环境、权限、常规参数、GitLab）
   settings-http.js    设置页路由（认证 channel 上的精确路径）
   contract.js         契约事实读取、比对、渲染
+  contract-cache.js   插件契约事实的短时缓存（表单始终实时）
   migrate.js          迁移评估（逐组件查层）
   code-check.js       MR 检查（JS/TS）
   csharp-check.js     MR 检查（C#）

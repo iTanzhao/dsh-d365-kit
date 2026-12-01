@@ -4,6 +4,16 @@
 
 Versioning: bug fixes bump the patch, new tools/capabilities bump the minor. While the package is 0.x, a rename or a changed tool surface also bumps the minor, and the section starts with **Breaking**.
 
+## 0.45.0
+
+Plug-in contract checks: less noise from platform assemblies, scoped and cached reads, duplicate-step detection.
+
+- `d365_contract` now skips Microsoft platform assemblies by default. They are recognised by a managed assembly whose publisher prefix is `Microsoft` (`isPlatform`), so `includeManaged` no longer has to be turned off to keep 800+ platform rows out of the findings. `includeManaged` now defaults to true; `includePlatform: true` opts back in to platform version drift.
+- A new `plugin-step-duplicate` warning reports the same handler, message, stage, mode and rank registered more than once per environment, which means the step runs twice. Every finding now carries its `assembly`, and the drift output starts with a per-assembly summary table (assembly, missing types, missing steps, duplicate steps) before the detail list.
+- Scoped reads: `assemblies` limits the comparison to named upstream assemblies and reads only those names downstream; `publishers` limits it by publisher unique name or customization prefix. Types and steps are read with batched OR filters rather than the whole table, and `rank`/`name` are selected so duplicates can be detected.
+- Plug-in contract facts are cached for 5 minutes under `.d365/cache/<env>/contract-facts.json`; `refresh: true` bypasses the cache. Forms, web resources and site maps are always read live. The cache is served only when `metadata.read` is granted, so revoking the capability also stops cached facts.
+- `indexContract` merges duplicate plug-in types instead of overwriting them, which removes the phantom "step missing" findings left by import intermediates.
+
 ## 0.44.2
 
 Documentation refresh; no tool, capability or wire-behaviour change.

@@ -262,7 +262,11 @@ manifest 是区分「环境里没有」与「没采到」的唯一依据。全�
 | `source` | string | 默认环境 | 上游 |
 | `targets` | string[] | 除上游外全部 | 下游 |
 | `optionSets` | string[] | — | 要逐值比对的全局选项集 |
-| `includeManaged` | boolean | false | 连受管程序集一起比（噪声大） |
+| `assemblies` | string[] | — | 只比这些上游程序集（不用写 `.dll`）；下游按同名程序集读取，所以缺失仍会报出 |
+| `publishers` | string[] | — | 只比这些发布者的程序集（唯一名或前缀，如 `Contoso`） |
+| `includeManaged` | boolean | true | 连受管程序集一起比；`false` 只看非受管 |
+| `includePlatform` | boolean | false | 是否包含微软平台程序集；默认跳过，避免版本差异淹没真实漂移 |
+| `refresh` | boolean | false | 跳过 5 分钟的插件契约缓存，强制重读 |
 | `forms` | boolean | true | 检查表单引用的 Web 资源与站点地图 |
 | `handlers` | boolean | false | 下载脚本核对 Handler 函数是否存在（慢） |
 | `rule` / `env` / `object` / `reason` / `days` | | | `waive` 用：规则、环境、对象、理由、过期天数（默认 30） |
@@ -277,6 +281,8 @@ manifest 是区分「环境里没有」与「没采到」的唯一依据。全�
 ```
 
 规则表、豁免与趋势见 [checks.md](checks.md)。报告在 `.d365/reports/contract-*.md|json`。
+
+插件契约事实缓存 5 分钟（`.d365/cache/<env>/contract-facts.json`），表单/Web 资源每次都实时读；缓存同样受 `metadata.read` 约束，撤销权限后不会再读旧缓存。
 
 ---
 

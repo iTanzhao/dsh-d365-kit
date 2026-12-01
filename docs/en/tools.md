@@ -260,7 +260,11 @@ Contract matrix and drift: treats upstream plugin registrations and form referen
 | `source` | string | default environment | Upstream |
 | `targets` | string[] | all except upstream | Downstream |
 | `optionSets` | string[] | — | Global option sets to compare value by value |
-| `includeManaged` | boolean | false | Include managed assemblies in the comparison (noisy) |
+| `assemblies` | string[] | — | Only compare these upstream assemblies (without `.dll`); downstream is read by the same names, so a missing assembly is still reported |
+| `publishers` | string[] | — | Only compare assemblies from these publishers (unique name or prefix, e.g. `Contoso`) |
+| `includeManaged` | boolean | true | Include managed assemblies; `false` compares unmanaged only |
+| `includePlatform` | boolean | false | Include Microsoft platform assemblies; skipped by default so version drift does not bury real findings |
+| `refresh` | boolean | false | Bypass the 5-minute plug-in contract cache and re-read |
 | `forms` | boolean | true | Check the web resources and sitemap referenced by forms |
 | `handlers` | boolean | false | Download scripts to verify Handler functions exist (slow) |
 | `rule` / `env` / `object` / `reason` / `days` | | | For `waive`: rule, environment, object, reason, expiry days (default 30) |
@@ -275,6 +279,8 @@ Contract matrix and drift: treats upstream plugin registrations and form referen
 ```
 
 The rule table, waivers and trends are in [checks.md](checks.md). Reports are in `.d365/reports/contract-*.md|json`.
+
+Plug-in contract facts are cached for 5 minutes (`.d365/cache/<env>/contract-facts.json`); forms and web resources are always read live. The cache is still gated by `metadata.read`: revoking the grant stops serving cached facts too.
 
 ---
 

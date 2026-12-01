@@ -69,6 +69,7 @@
 | `assembly-version-older` | 下游版本低于上游 | 警告 |
 | `plugin-type-missing` | 上游注册的类型，下游没有 | 阻断 |
 | `plugin-step-missing` | 类型在，但缺「消息 + stage + mode」组合的步骤 | 阻断 |
+| `plugin-step-duplicate` | 同一类型、消息、stage、mode、rank 注册了多次（会重复执行） | 警告 |
 | `form-library-missing` | 下游表单引用的 Web 资源不存在 | 阻断 |
 | `sitemap-missing` | 上游的自定义站点地图在下游没有 | 警告 |
 | `handler-missing` | 表单 Handler 指定的函数在项目脚本里找不到 | 警告 |

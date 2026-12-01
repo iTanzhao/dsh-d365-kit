@@ -4,6 +4,16 @@
 
 版本语义：修 bug 升 patch，加工具/加能力升 minor。0.x 期间改名或改动工具面也升 minor，并在小节开头写 **Breaking**。
 
+## 0.45.0
+
+插件契约检查：降低平台程序集噪声、支持限定范围与缓存、识别重复步骤。
+
+- `d365_contract` 默认跳过微软平台程序集：受管且发布者前缀为 `Microsoft` 的程序集标记为 `isPlatform`，不必再为了滤掉 800 多条平台记录而关掉 `includeManaged`。`includeManaged` 现在默认 true；`includePlatform: true` 才能把平台版本差异纳入比较。
+- 新增 `plugin-step-duplicate` 警告：同一 handler、消息、stage、mode、rank 在同一环境注册多次，说明步骤会执行两遍。每条结果现在都带 `assembly`，漂移输出在明细之前先给按程序集汇总表（程序集、缺类型、缺步骤、重复步骤）。
+- 支持限定范围：`assemblies` 只比指定的上游程序集，下游按同名程序集读取；`publishers` 按发布者唯一名或前缀限定。类型和步骤改为分批 OR 过滤读取，并选出 `rank`、`name` 以便识别重复。
+- 插件契约事实缓存 5 分钟，位置 `.d365/cache/<env>/contract-facts.json`；`refresh: true` 可跳过。表单、Web 资源、站点地图始终实时读取。缓存同样要求 `metadata.read`，撤销权限后不再读缓存。
+- `indexContract` 遇到重复的插件类型时合并步骤集合而不是覆盖，消除了导入中间态造成的“步骤缺失”假结果。
+
 ## 0.44.2
 
 文档刷新；工具、能力与请求行为都没有变化。
