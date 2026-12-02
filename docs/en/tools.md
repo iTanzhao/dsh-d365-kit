@@ -430,6 +430,22 @@ Behavior and constraints:
 - **Files**: plans under `.d365/data-sync/plans`, run logs under `.d365/data-sync/runs` (source GUID → target GUID and failure reasons per row).
 - Creates and updates only, **never deletes**; audit columns (createdby/modifiedby and friends) are not copied; owner follows `ownerMode` (`map` / `keep` / `caller`).
 
+### Child records (`includeChildren`)
+
+`plan` also looks for child tables that reference the selected rows through a 1:N relationship and **asks** whether they come along — it never silently migrates only the current table.
+
+- `includeChildren: "ask"` (default): when child rows exist, a question lists each child table, the referencing column and the row count, and you choose to include them or migrate only the selected rows. Without a question surface the plan fails with `approval-required` instead of skipping quietly.
+- `includeChildren: "include"`: bring every detected child table.
+- `includeChildren: "exclude"`: only the selected rows; the plan records that children were excluded.
+
+Children are written parent first, then child; each child binds its parent through the source-GUID → target-GUID map, so `keepGuid: false` works too and no manual reference patching is needed.
+
+- `childDepth`: maximum relationship levels, default **5**, capped at 5. The depth is a ceiling, not a target: **the walk stops at the first level with no rows**.
+- `maxChildRecords`: total child row cap, default 1000. Exceeding it refuses the plan with `child-record-limit` rather than truncating silently.
+- `activityparty`, `ownerid` and audit/queue tables are skipped: they are not children in any business sense and can dwarf the parent.
+- A child table missing from the target environment is not offered (moving those rows could only fail).
+- A plan whose child question was never answered is refused by `execute` with `children-undecided`, so a half-migration cannot happen by accident.
+
 ### Bulk updates (`plan-update`, one environment)
 
 Change many existing records inside one environment — no cross-environment copy. Same two-step shape: `plan-update` is a read-only dry run, `execute` asks on a card.

@@ -4,6 +4,16 @@
 
 Versioning: bug fixes bump the patch, new tools/capabilities bump the minor. While the package is 0.x, a rename or a changed tool surface also bumps the minor, and the section starts with **Breaking**.
 
+## 0.46.0
+
+`d365_data_sync` no longer migrates a parent row and silently leaves its children behind.
+
+- `plan` detects 1:N child tables that reference the selected rows and **asks** whether to include them (`includeChildren: ask`, the default) instead of quietly copying only the table named in the request. The question lists each child table, its referencing column and the row count. `include` takes all of them, `exclude` records the exclusion in the plan. A session with no question surface fails with `approval-required`; it never falls back to skipping.
+- Included children become part of the same plan and run parent-first, up to `childDepth` (default 5, the user's ceiling) and `maxChildRecords` (default 1000). The depth is a maximum: the walk stops at the first level with no rows. Exceeding the row cap refuses the plan (`child-record-limit`) instead of truncating it.
+- Child rows bind their parent through the source-GUID → target-GUID map, so `keepGuid: false` works without manual reference patching; cross-entity deferred lookups are resolved before each child table runs.
+- `activityparty`, `ownerid` and audit/queue tables are skipped as children, and a child table missing from the target is not offered.
+- A plan whose child question was never answered is refused by `execute` (`children-undecided`), so a half-migration cannot happen by accident. The confirmation card and run report list the child tables and their per-table counts.
+
 ## 0.45.0
 
 Plug-in contract checks: less noise from platform assemblies, scoped and cached reads, duplicate-step detection.

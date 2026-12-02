@@ -432,6 +432,22 @@ manifest 是区分「环境里没有」与「没采到」的唯一依据。全�
 - **落地**：计划在 `.d365/data-sync/plans`，执行记录在 `.d365/data-sync/runs`（含每条源 GUID → 目标 GUID 与失败原因）。
 - 只新增/修改，**不删记录**；不搬审计字段（createdby/modifiedby 等），owner 按 `ownerMode`（`map` / `keep` / `caller`）处理。
 
+### 子记录（`includeChildren`）
+
+`plan` 会顺带检查哪些子表通过 1:N 关系引用了选中的记录，并**问你**要不要一起迁移——不会默认只搬当前表，也不会不吭声。
+
+- `includeChildren: "ask"`（默认）：检测到子记录就弹问题，列出「子表 / 关系字段 / 条数」，由你选择一起迁移或只迁移当前记录；会话没有提问入口时直接报 `approval-required`，绝不静默跳过。
+- `includeChildren: "include"`：把检测到的子表全部带上。
+- `includeChildren: "exclude"`：只迁移选中的记录，计划里写明「子记录已排除」。
+
+子记录按「先父后子」写，父记录先落库，子记录通过源 GUID → 目标 GUID 的映射绑定父 lookup（`keepGuid: false` 时也一样），不需要你手工补引用。
+
+- `childDepth`：最多追几层，默认 **5**，上限 5。层数是上限，不是必须走满——**某一层没有记录就停**，不会空转。
+- `maxChildRecords`：子记录总条数上限，默认 1000。超过就在 plan 阶段拒绝并给出 `child-record-limit`，不会截断一半。
+- 跳过 `activityparty`、`ownerid`、审计/队列类表：它们不是业务意义上的子记录，数量却可能远超父记录。
+- 目标环境没有这张子表时，该候选不会出现在问题里（搬过去只会失败）。
+- 计划里子记录问题未回答时，`execute` 会以 `children-undecided` 拒绝，避免只写父记录造成半迁移。
+
 ### 批量更新（`plan-update`，同一环境）
 
 改一个环境里已经存在的多条记录，不涉及跨环境。形态和迁移一样是两段式：`plan-update` 只读预演，`execute` 弹卡片批准。

@@ -31,7 +31,7 @@ plugin_manager install_bundle target="dsh-d365-kit@0.38.1"
 plugin_manager install_bundle target="git+https://<你的 Git>/<group>/dsh-d365-kit.git#main"
 ```
 
-`#main` 跟最新提交（当前 0.44.2）；要固定版本就换成某个 commit SHA。
+`#main` 跟最新提交（当前 0.46.0）；要固定版本就换成某个 commit SHA。
 
 ### 方式三：从本地目录装
 
