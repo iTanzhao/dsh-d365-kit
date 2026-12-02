@@ -4,6 +4,16 @@
 
 版本语义：修 bug 升 patch，加工具/加能力升 minor。0.x 期间改名或改动工具面也升 minor，并在小节开头写 **Breaking**。
 
+## 0.47.0
+
+N:N 关联现在可以直接写，迁移也不会再悄悄把它漏掉。
+
+- `d365_data_write` 新增 `relationships: [{ relationship, action, targetEntity, targetId }]`。关系名可以写架构名，也可以写源记录上的导航属性；主记录先写，关联随后通过 `POST …/$ref`（associate）或 `DELETE …/$ref?$id=…`（disassociate）完成。已存在的关联、或本来就不存在的关联记为跳过；某条关联失败会报 `relationship-partial`，带上已写入的 id 和失败明细，不会假装全部成功。
+- `d365_data_sync` 新增 `includeRelationships: ask | include | exclude`（默认 `ask`）和 `maxAssociations`（默认 1000）。`plan` 会检测选中记录（以及一起迁移的子记录）涉及的 N:N 关系，读取现有链接，并询问是否重建；会话没有提问入口时直接报 `approval-required`，不静默跳过。
+- 链接在目标环境先按同 GUID 找，找不到再按主名精确匹配。解析不到的在计划里列出并跳过；`onMissingLookup: "fail"` 时在写入前整体拒绝。关联只在所有记录写完后创建，使用共享 id 映射，逐条记入执行结果；不回滚记录，也不删除已有链接。
+- 计划、确认卡片和执行报告都会写明关联决策（included / pending / excluded / none）、条数和失败明细；关联问题未回答时，`execute` 以 `relationships-undecided` 拒绝。
+- 不新增权限：`data.read` / `data.write` 语义不变；解析关系名属于元数据读取，需要 `metadata.read`。
+
 ## 0.46.0
 
 `d365_data_sync` 不再出现「父记录搬了、子记录被悄悄留下」的情况。

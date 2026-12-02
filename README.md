@@ -72,7 +72,7 @@ Most day-to-day friction in D365 projects is not "can't write code", it is **inf
 | `d365_refs` | Reverse lookup: field → forms/views/processes; web resource → forms and events; assembly → types and steps |
 | `d365_data` | Business records: count / group by / sample (requires `data.read`) |
 | `d365_data_write` | Create or update one business record, executed after confirmation in the conversation (requires `data.write`) |
-| `d365_data_sync` | Mirror records between environments (keeps GUIDs, resolves lookups, reports conflicts), or update one field on a list of records |
+| `d365_data_sync` | Mirror records between environments (keeps GUIDs, resolves lookups, asks about child records and N:N links, reports conflicts), or update one field on a list of records |
 
 ### Writes
 
@@ -136,7 +136,7 @@ Prerequisites: DSH desktop; network access to `*.dynamics.com`; a read-only appl
 # From npm (latest on npm is currently 0.38.1)
 plugin_manager install_bundle target="dsh-d365-kit@0.38.1"
 
-# From Git (latest repo state, currently 0.46.0; replace main with a commit to pin)
+# From Git (latest repo state, currently 0.47.0; replace main with a commit to pin)
 plugin_manager install_bundle target="git+https://<your-git>/<group>/dsh-d365-kit.git#main"
 
 # From a local directory (link: code changes take effect immediately)

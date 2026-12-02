@@ -381,6 +381,7 @@ manifest 是区分「环境里没有」与「没采到」的唯一依据。全�
 | `entity` | string | 必填，逻辑名或集合名 |
 | `id` | string | `update` 必填：主键 GUID |
 | `values` | object | 必填：字段逻辑名 → 值；`null` 表示清空 |
+| `relationships` | array | 可选：N:N 关联变更，见下 |
 | `environment` | string | 单环境，不会跨环境批量写 |
 
 ```json
@@ -388,12 +389,32 @@ manifest 是区分「环境里没有」与「没采到」的唯一依据。全�
   "values": { "contoso_key": "FEATURE_X", "contoso_value": "1" } }
 ```
 
+N:N 关联不能写进 `values`（它不是字段），用 `relationships`：
+
+```json
+{ "action": "update", "entity": "account", "id": "<account-guid>",
+  "values": { "name": "Contoso" },
+  "relationships": [
+    { "relationship": "contoso_account_contact", "action": "associate",
+      "targetEntity": "contact", "targetId": "<contact-guid>" }
+  ] }
+```
+
+| 字段 | 说明 |
+| --- | --- |
+| `relationship` | 关系架构名或源记录上的导航属性名；大小写不敏感 |
+| `action` | `associate`（建关联）或 `disassociate`（删关联） |
+| `targetEntity` | 对方表的逻辑名或集合名 |
+| `targetId` | 对方记录 GUID |
+
 约束：
 
-- 需要该环境授权 `data.write`（默认关闭）；
-- 每次写入弹确认卡片（环境、表、字段名与值；值截断 120 字符、最多 20 个字段）；
+- 需要该环境授权 `data.write`（默认关闭）；关系名通过 `d365_metadata` 的 `many_to_many_relationships` 解析，这次读取需要 `metadata.read`；
+- 每次写入弹确认卡片（环境、表、字段名与值；值截断 120 字符、最多 20 个字段）；有关联时卡片另列「Many-to-many changes」；
 - `create` 带 `Prefer: return=representation`，`update` 带 `If-Match: *`；
-- 审计写 `.d365/query/<时间戳>-data-write-<action>.json`，**只记字段名、不落值**；
+- 审计写 `.d365/query/<时间戳>-data-write-<action>.json`，**只记字段名、不落值**；有关联时把关联请求也写进审计；
+- 主记录先写，关联随后；某条关联失败不会回滚主记录，但会报 `relationship-partial`（含已写入 id 和失败明细），不会假装全部成功；
+- 重复 `associate`、或 `disassociate` 一条本来就不存在的关联，记为跳过，不算失败；
 - 不能删记录。
 
 ---
@@ -447,6 +468,18 @@ manifest 是区分「环境里没有」与「没采到」的唯一依据。全�
 - 跳过 `activityparty`、`ownerid`、审计/队列类表：它们不是业务意义上的子记录，数量却可能远超父记录。
 - 目标环境没有这张子表时，该候选不会出现在问题里（搬过去只会失败）。
 - 计划里子记录问题未回答时，`execute` 会以 `children-undecided` 拒绝，避免只写父记录造成半迁移。
+
+### N:N 关联（`includeRelationships`）
+
+N:N 关联不占字段，迁移时很容易被漏掉。`plan` 会检测选中记录（以及一起迁移的子记录）所在的 N:N 关系，并**问你**要不要重建。
+
+- `includeRelationships: "ask"`（默认）：检测到关联就弹问题，列出「关系 / 对方表 / 条数」；会话没有提问入口时直接报 `approval-required`，绝不静默跳过。
+- `"include"`：全部重建；`"exclude"`：只复制记录，计划写明关联已排除。
+- `maxAssociations`：关联总数上限，默认 1000；超过在 plan 阶段报 `relationship-limit`，不截断。
+- 关联的对方记录**必须已经在目标环境存在**：先按同 GUID 找，找不到再按主名精确匹配；解析不到的关联会记入计划并跳过（`onMissingLookup: "fail"` 时在写入前整体拒绝）。
+- 只建关联、不删关联；也不自动迁移「被关联的第三张表」。
+- 记录全部写完后才建关联；失败逐条记进执行记录（`association` 计数与失败明细），主记录不回滚。
+- 计划里关联问题未回答时，`execute` 以 `relationships-undecided` 拒绝。
 
 ### 批量更新（`plan-update`，同一环境）
 

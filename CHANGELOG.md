@@ -4,6 +4,16 @@
 
 Versioning: bug fixes bump the patch, new tools/capabilities bump the minor. While the package is 0.x, a rename or a changed tool surface also bumps the minor, and the section starts with **Breaking**.
 
+## 0.47.0
+
+Many-to-many links can now be written directly, and a migration no longer leaves them behind without a word.
+
+- `d365_data_write` accepts `relationships: [{ relationship, action, targetEntity, targetId }]`. The relationship may be the schema name or the source navigation property; the record is written first and the links follow through `POST …/$ref` (associate) or `DELETE …/$ref?$id=…` (disassociate). Existing links and already-absent links are counted as skips; a failed link reports `relationship-partial` with the written id and each failure, so a partial result never reads as success.
+- `d365_data_sync` gains `includeRelationships: ask | include | exclude` (default `ask`) and `maxAssociations` (default 1000). `plan` finds the N:N relationships that touch the selected records and the included child tables, reads their existing links, and asks whether to recreate them; a session with no question surface fails with `approval-required` instead of skipping.
+- Links are resolved against the target by the same GUID first, then by an exact unique name. Unresolved links are listed and skipped, or refuse the whole plan under `onMissingLookup: fail` before anything is written. Associations run only after every record is written, use the shared id map, and are reported per association; records are never rolled back and links are never removed.
+- The plan, confirmation card and run report state the link decision (included / pending / excluded / none), the counts, and any failures; a plan whose link question is unanswered is refused by `execute` (`relationships-undecided`).
+- No new capability: `data.read` and `data.write` keep their meaning; resolving a relationship name is a metadata read and needs `metadata.read`.
+
 ## 0.46.0
 
 `d365_data_sync` no longer migrates a parent row and silently leaves its children behind.

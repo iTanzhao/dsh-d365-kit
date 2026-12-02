@@ -379,6 +379,7 @@ Creates or updates **one** business record, for scenarios such as seeding config
 | `entity` | string | Required, logical name or set name |
 | `id` | string | Required for `update`: primary key GUID |
 | `values` | object | Required: field logical name → value; `null` clears the value |
+| `relationships` | array | Optional: many-to-many link changes, see below |
 | `environment` | string | Single environment; it never writes across environments in bulk |
 
 ```json
@@ -386,12 +387,32 @@ Creates or updates **one** business record, for scenarios such as seeding config
   "values": { "contoso_key": "FEATURE_X", "contoso_value": "1" } }
 ```
 
+A many-to-many link is not a field, so it never goes into `values`; use `relationships`:
+
+```json
+{ "action": "update", "entity": "account", "id": "<account-guid>",
+  "values": { "name": "Contoso" },
+  "relationships": [
+    { "relationship": "contoso_account_contact", "action": "associate",
+      "targetEntity": "contact", "targetId": "<contact-guid>" }
+  ] }
+```
+
+| Field | Description |
+| --- | --- |
+| `relationship` | Relationship schema name or the source record's navigation property; case-insensitive |
+| `action` | `associate` (create the link) or `disassociate` (remove it) |
+| `targetEntity` | Logical or set name of the other table |
+| `targetId` | GUID of the other record |
+
 Constraints:
 
-- Requires `data.write` authorization on that environment (off by default);
-- Every write shows a confirmation card (environment, table, field names and values; values truncated to 120 characters, at most 20 fields);
+- Requires `data.write` authorization on that environment (off by default); the relationship name is resolved from `d365_metadata` `many_to_many_relationships`, which needs `metadata.read`;
+- Every write shows a confirmation card (environment, table, field names and values; values truncated to 120 characters, at most 20 fields); when links are requested the card adds a "Many-to-many changes" block;
 - `create` sends `Prefer: return=representation`, `update` sends `If-Match: *`;
-- Audit is written to `.d365/query/<timestamp>-data-write-<action>.json`, recording **field names only, never values**;
+- Audit is written to `.d365/query/<timestamp>-data-write-<action>.json`, recording **field names only, never values**; link requests are recorded too;
+- The record is written first and links follow; a failed link does not roll the record back, but the call reports `relationship-partial` with the written id and each failure instead of pretending everything succeeded;
+- Associating a link that already exists, or disassociating one that does not, is a skip, not a failure;
 - Records cannot be deleted.
 
 ---
@@ -445,6 +466,18 @@ Children are written parent first, then child; each child binds its parent throu
 - `activityparty`, `ownerid` and audit/queue tables are skipped: they are not children in any business sense and can dwarf the parent.
 - A child table missing from the target environment is not offered (moving those rows could only fail).
 - A plan whose child question was never answered is refused by `execute` with `children-undecided`, so a half-migration cannot happen by accident.
+
+### Many-to-many links (`includeRelationships`)
+
+An N:N link is not a column, so it is easy to leave behind. `plan` finds the N:N relationships that touch the selected records (and the child records included with them) and **asks** whether to recreate their links.
+
+- `includeRelationships: "ask"` (default): when links are found, a question lists relationship / other table / count; a session with no question surface fails with `approval-required` instead of skipping silently.
+- `"include"` recreates them all; `"exclude"` copies records only and the plan records that links were excluded.
+- `maxAssociations` caps the total at 1000 by default; exceeding it fails the plan with `relationship-limit` rather than truncating.
+- Linked records must already exist in the target: resolution uses the same GUID first, then an exact primary-name match; unresolved links are listed and skipped (`onMissingLookup: "fail"` refuses the whole plan before writing).
+- Associations are created, never removed, and the plan does not migrate the third table that holds the other side.
+- Links are created only after every record is written; failures are recorded per association (association counts and failure details) and do not roll back the records.
+- A plan whose link question was never answered is refused by `execute` with `relationships-undecided`.
 
 ### Bulk updates (`plan-update`, one environment)
 
