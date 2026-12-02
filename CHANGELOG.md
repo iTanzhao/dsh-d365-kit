@@ -4,6 +4,14 @@
 
 Versioning: bug fixes bump the patch, new tools/capabilities bump the minor. While the package is 0.x, a rename or a changed tool surface also bumps the minor, and the section starts with **Breaking**.
 
+## 0.47.1
+
+`d365_metadata` refused an `entity` on resources that need one to build their URL.
+
+- `attributes`, `keys`, `one_to_many_relationships` and `many_to_many_relationships` are entity-scoped: the table name is part of the path (`EntityDefinitions(LogicalName='…')/Attributes`), not a `$filter`. The guard that rejects a pointless `entity` only looked at `entityFilter`, so these four resources threw `entity-unsupported` when given an entity and `missing-entity` when not — neither call could ever succeed.
+- The guard now also accepts `entityScoped`, so the four resources work again; resources that would silently ignore an entity still refuse it.
+- `buildRequest` is exported for regression tests; the new `test/metadata.test.js` covers the four scoped resources, the missing-entity case, the entity-ignored case and a keyed attribute read.
+
 ## 0.47.0
 
 Many-to-many links can now be written directly, and a migration no longer leaves them behind without a word.

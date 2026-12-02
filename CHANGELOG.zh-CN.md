@@ -4,6 +4,14 @@
 
 版本语义：修 bug 升 patch，加工具/加能力升 minor。0.x 期间改名或改动工具面也升 minor，并在小节开头写 **Breaking**。
 
+## 0.47.1
+
+`d365_metadata` 把“按表拼 URL”的资源误判成“不支持 entity”。
+
+- `attributes`、`keys`、`one_to_many_relationships`、`many_to_many_relationships` 属于 entity-scoped：表名直接进路径（`EntityDefinitions(LogicalName='…')/Attributes`），不是 `$filter`。原来拒绝“多余 entity”的判断只看 `entityFilter`，导致这四个资源带 entity 报 `entity-unsupported`、不带 entity 报 `missing-entity`，两条路都走不通。
+- 判断现在同时接受 `entityScoped`，四个资源恢复可用；真正会忽略 entity 的资源仍然拒绝。
+- 为回归测试导出 `buildRequest`；新增 `test/metadata.test.js`，覆盖四个按表资源、缺 entity、entity 被忽略以及单个属性按 key 读取。
+
 ## 0.47.0
 
 N:N 关联现在可以直接写，迁移也不会再悄悄把它漏掉。

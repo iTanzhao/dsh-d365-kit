@@ -136,7 +136,7 @@ DSH Web UI 的「设置 → D365 工具箱」，六个标签页：
 # 从 npm 安装（当前 npm 上最新是 0.38.1）
 plugin_manager install_bundle target="dsh-d365-kit@0.38.1"
 
-# 从 Git 安装（拿仓库最新，当前 0.47.0；可把 main 换成某个 commit 固定版本）
+# 从 Git 安装（拿仓库最新，当前 0.47.1；可把 main 换成某个 commit 固定版本）
 plugin_manager install_bundle target="git+https://<your-git>/<group>/dsh-d365-kit.git#main"
 
 # 或从本地目录安装（link，改代码立刻生效）
