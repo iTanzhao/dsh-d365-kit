@@ -33,7 +33,7 @@ plugin_manager install_bundle target="dsh-d365-kit@0.38.1"
 plugin_manager install_bundle target="git+https://<your-git>/<group>/dsh-d365-kit.git#main"
 ```
 
-`#main` 跟仓库最新提交（当前 0.47.1）；需要固定版本时换成某个 commit SHA。
+`#main` 跟仓库最新提交（当前 0.48.0）；需要固定版本时换成某个 commit SHA。
 
 DSH 用 pnpm 从 git 拉包。装完确认：
 

@@ -371,15 +371,18 @@ Use it to learn "how many records still use this value" before changing an optio
 
 ## d365_data_write
 
-Creates or updates **one** business record, for scenarios such as seeding configuration data.
+Creates or updates business records: write one immediately, or stage up to 1000 records and execute the batch with a single confirmation.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `action` | `create` \| `update` | Required |
-| `entity` | string | Required, logical name or set name |
+| `action` | `create` \| `update` \| `plan-batch` \| `execute` | Required; `plan-batch` is a read-only dry run, `execute` runs an approved plan |
+| `entity` | string | Required for `create` / `update` / `plan-batch`, logical name or set name |
 | `id` | string | Required for `update`: primary key GUID |
-| `values` | object | Required: field logical name → value; `null` clears the value |
-| `relationships` | array | Optional: many-to-many link changes, see below |
+| `values` | object | Required for `create` / `update`: field logical name → value; `null` clears the value |
+| `records` | array | Required for `plan-batch`: up to 1000 records, see below |
+| `onError` | `abort` \| `continue` | Batch failure behavior: stop (default) or keep going and record failures |
+| `planId` | string | Required for `execute`: the plan id returned by `plan-batch` |
+| `relationships` | array | Optional: many-to-many link changes for a single record, see below |
 | `environment` | string | Single environment; it never writes across environments in bulk |
 
 ```json
@@ -414,6 +417,26 @@ Constraints:
 - The record is written first and links follow; a failed link does not roll the record back, but the call reports `relationship-partial` with the written id and each failure instead of pretending everything succeeded;
 - Associating a link that already exists, or disassociating one that does not, is a skip, not a failure;
 - Records cannot be deleted.
+
+### Batch planning and execution
+
+One approval covers at most **1000 records**, within a single environment and a single table.
+
+```json
+{ "action": "plan-batch", "entity": "contoso_systemconfiguration",
+  "records": [
+    { "values": { "contoso_key": "A", "contoso_value": "1" } },
+    { "id": "<existing-guid>", "values": { "contoso_value": "2" } }
+  ], "onError": "abort" }
+```
+
+- Each entry is `{ id?, values, relationships? }`: an `id` means update, its absence means create; both may be mixed;
+- Update ids are checked in bulk with `data.read` at plan time; ids missing from the target are marked missing and skipped at execute instead of failing the batch;
+- Above 1000 records split into batches of at most 1000 and approve each; above 10000 prefer Dataverse import or the data migration wizard, or keep using this tool in 1000-row batches with one approval each;
+- `plan-batch` writes nothing; `execute` re-checks the plan's environment URL and `data.write`, then shows **one** confirmation card; without a question surface it fails with `approval-required` rather than running silently;
+- Plans live under `.d365/data-batches` with an execution lock, so a batch cannot be replayed;
+- Records are written one by one; `onError: "abort"` stops at the first failure, `"continue"` records it and keeps going; failed links mark that record as partial instead of hiding the failure;
+- Audit is written to `.d365/query/<timestamp>-data-batch-*.json`, recording id, action and field names only, never values.
 
 ---
 

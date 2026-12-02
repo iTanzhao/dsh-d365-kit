@@ -373,15 +373,18 @@ manifest 是区分「环境里没有」与「没采到」的唯一依据。全�
 
 ## d365_data_write
 
-新建或修改**一条**业务记录，用于补配置数据这类场景。
+新建或修改业务记录：单条立即写，或把最多 1000 条记录做成计划、确认一次后整批执行。
 
 | 参数 | 类型 | 说明 |
 | --- | --- | --- |
-| `action` | `create` \| `update` | 必填 |
-| `entity` | string | 必填，逻辑名或集合名 |
+| `action` | `create` \| `update` \| `plan-batch` \| `execute` | 必填；`plan-batch` 只读预演，`execute` 执行已批准的计划 |
+| `entity` | string | `create` / `update` / `plan-batch` 必填，逻辑名或集合名 |
 | `id` | string | `update` 必填：主键 GUID |
-| `values` | object | 必填：字段逻辑名 → 值；`null` 表示清空 |
-| `relationships` | array | 可选：N:N 关联变更，见下 |
+| `values` | object | `create` / `update` 必填：字段逻辑名 → 值；`null` 表示清空 |
+| `records` | array | `plan-batch` 必填：最多 1000 条，见下 |
+| `onError` | `abort` \| `continue` | 批量出错时停止（默认）或继续并记录失败 |
+| `planId` | string | `execute` 必填：`plan-batch` 返回的计划 id |
+| `relationships` | array | 可选：单条的 N:N 关联变更，见下 |
 | `environment` | string | 单环境，不会跨环境批量写 |
 
 ```json
@@ -416,6 +419,26 @@ N:N 关联不能写进 `values`（它不是字段），用 `relationships`：
 - 主记录先写，关联随后；某条关联失败不会回滚主记录，但会报 `relationship-partial`（含已写入 id 和失败明细），不会假装全部成功；
 - 重复 `associate`、或 `disassociate` 一条本来就不存在的关联，记为跳过，不算失败；
 - 不能删记录。
+
+### 批量计划与执行
+
+一次批准最多 **1000 条**，且只能在一个环境、一张表内。
+
+```json
+{ "action": "plan-batch", "entity": "contoso_systemconfiguration",
+  "records": [
+    { "values": { "contoso_key": "A", "contoso_value": "1" } },
+    { "id": "<existing-guid>", "values": { "contoso_value": "2" } }
+  ], "onError": "abort" }
+```
+
+- 每条 `{ id?, values, relationships? }`：有 `id` 走更新，没有走新建；可以混合；
+- 更新 id 在计划阶段用 `data.read` 批量核对，目标中不存在的标记为 missing、执行时跳过，不拖垮整批；
+- 超过 1000 条：拆成每批 ≤1000，逐批批准；超过 10000 条：先走 Dataverse 导入或数据迁移向导，仍要本工具就按 1000 一批，一次批一次确认；
+- `plan-batch` 不写库；`execute` 前重新校验计划里的环境 URL 和 `data.write`，然后只弹**一张**确认卡；没有提问入口时报 `approval-required`，不静默执行；
+- 计划文件放在 `.d365/data-batches`，带执行锁，防止同一批被重放；
+- 记录逐条写入；`onError: "abort"` 遇第一条失败即停，`"continue"` 记录失败后继续；关联失败把该条标为 partial，不掩盖；
+- 审计写 `.d365/query/<时间戳>-data-batch-*.json`，只记 id、动作和字段名，不落值。
 
 ---
 

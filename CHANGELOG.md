@@ -4,6 +4,16 @@
 
 Versioning: bug fixes bump the patch, new tools/capabilities bump the minor. While the package is 0.x, a rename or a changed tool surface also bumps the minor, and the section starts with **Breaking**.
 
+## 0.48.0
+
+`d365_data_write` can stage a batch and write it with one approval instead of one card per record.
+
+- New actions `plan-batch` and `execute`. `plan-batch` validates the records, resolves the table, checks update ids and saves an inert plan; `execute` re-checks the plan's environment URL and `data.write`, then shows a single confirmation card before writing.
+- One approval covers at most 1000 records, in one environment and one table. Larger jobs must be split into 1000-row batches; past 10000 rows the error recommends Dataverse import or the data migration wizard, while still allowing the split-and-approve route.
+- Update ids are checked in bulk with `data.read` at plan time; ids missing from the target are marked and skipped at execute, not allowed to fail the whole batch.
+- Plans live under `.d365/data-batches` with an execution lock. `onError` is `abort` (default) or `continue`; a failed link marks that record partial instead of hiding it. Audit records id, action and field names only, never values.
+- No new capability: staging reads with `data.read` when there are updates, executing needs `data.write`, and a session with no question surface fails with `approval-required` instead of running silently.
+
 ## 0.47.1
 
 `d365_metadata` refused an `entity` on resources that need one to build their URL.

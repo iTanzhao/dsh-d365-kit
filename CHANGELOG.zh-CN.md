@@ -4,6 +4,16 @@
 
 版本语义：修 bug 升 patch，加工具/加能力升 minor。0.x 期间改名或改动工具面也升 minor，并在小节开头写 **Breaking**。
 
+## 0.48.0
+
+`d365_data_write` 可以先做批量计划，再一次批准写入，不用每条记录弹一张卡。
+
+- 新增 `plan-batch` 与 `execute`：`plan-batch` 逐条校验、解析表、核对更新 id，把计划写成文件但不写库；`execute` 重新校验计划里的环境 URL 和 `data.write`，只弹一张确认卡后执行。
+- 一次批准最多 1000 条，且只在一个环境、一张表内。更大的量必须拆成每批 ≤1000；超过 10000 条时错误信息建议走 Dataverse 导入或数据迁移向导，同时仍允许“拆批 + 逐批批准”的走法。
+- 更新 id 在计划阶段用 `data.read` 批量核对；目标中不存在的标记为 missing、执行时跳过，不会拖垮整批。
+- 计划放在 `.d365/data-batches`，带执行锁。`onError` 可选 `abort`（默认）或 `continue`；关联失败把该条标为 partial，不掩盖。审计只记 id、动作和字段名，不落值。
+- 不新增权限：有更新时计划阶段需要 `data.read`，执行需要 `data.write`；没有提问入口时报 `approval-required`，不会静默执行。
+
 ## 0.47.1
 
 `d365_metadata` 把“按表拼 URL”的资源误判成“不支持 entity”。

@@ -71,7 +71,7 @@ D365 项目的日常摩擦，大多不是"不会写代码"，而是**环境之�
 | --- | --- |
 | `d365_refs` | 反查：字段 → 表单/视图/流程；Web 资源 → 表单与事件；程序集 → 类型与步骤 |
 | `d365_data` | 业务记录 count / group by / sample（需授权 `data.read`） |
-| `d365_data_write` | 新建或修改一条业务记录，对话确认后执行（需 `data.write`） |
+| `d365_data_write` | 新建或修改业务记录；单条立即写，或最多 1000 条做成计划、确认一次后整批执行（需 `data.write`） |
 | `d365_data_sync` | 环境之间镜像记录（保持 GUID、解析 lookup、询问子记录与 N:N 关联、报告冲突），或按 id 清单批量改一个字段 |
 
 ### 写入
@@ -136,7 +136,7 @@ DSH Web UI 的「设置 → D365 工具箱」，六个标签页：
 # 从 npm 安装（当前 npm 上最新是 0.38.1）
 plugin_manager install_bundle target="dsh-d365-kit@0.38.1"
 
-# 从 Git 安装（拿仓库最新，当前 0.47.1；可把 main 换成某个 commit 固定版本）
+# 从 Git 安装（拿仓库最新，当前 0.48.0；可把 main 换成某个 commit 固定版本）
 plugin_manager install_bundle target="git+https://<your-git>/<group>/dsh-d365-kit.git#main"
 
 # 或从本地目录安装（link，改代码立刻生效）
