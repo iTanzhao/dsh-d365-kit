@@ -174,6 +174,26 @@ window.__ModuleLoader__.load({
     let localeService = null
     const localeListeners = new Set()
 
+    /**
+     * The language DSH is actually displaying, read from the document instead
+     * of waiting for the `locale` service. The settings shell sets `<html lang>`
+     * before any plugin renders; a page mounted before the service callback
+     * used to stay English for its whole lifetime.
+     */
+    function detectDocumentLocale() {
+      try {
+        const fromDocument = String(document?.documentElement?.lang ?? '').trim()
+        if (fromDocument) return localeFrom(fromDocument)
+        const fromBrowser = String(navigator?.language ?? '').trim()
+        if (fromBrowser) return localeFrom(fromBrowser)
+      } catch {
+        // Non-browser test harness: fall through to the stored value.
+      }
+      return activeLocale === 'zh' ? 'zh' : 'en'
+    }
+
+    activeLocale = detectDocumentLocale()
+
     /** Re-render every mounted panel (locale service arrival or language switch). */
     function notifyLocale() {
       for (const listener of [...localeListeners]) {
@@ -203,6 +223,15 @@ window.__ModuleLoader__.load({
     function currentLocale() {
       const live = activeIdOf(localeService)
       if (live) return localeFrom(live)
+      // The service can arrive after the page mounts. The document language is
+      // the same signal the settings shell uses, so the first paint is already
+      // in the right language instead of staying English forever.
+      try {
+        const fromDocument = String(document?.documentElement?.lang ?? '').trim()
+        if (fromDocument) return localeFrom(fromDocument)
+      } catch {
+        // Not a browser: keep the stored value.
+      }
       return activeLocale
     }
 
@@ -228,6 +257,11 @@ window.__ModuleLoader__.load({
     function localizedHeaders(headers = {}) {
       return { ...headers, 'x-dsh-locale': currentLocale() }
     }
+
+    // The Host answers with both dictionaries whatever language was asked for,
+    // so one request at load time makes the page bilingual even when the
+    // `locale` service arrives late — or never.
+    syncHostLocale(activeLocale)
 
     function t(key, params) {
       const text = DICT[currentLocale()]?.[key] ?? DICT.en[key] ?? key
@@ -1060,6 +1094,15 @@ window.__ModuleLoader__.load({
       }
 
       const totalCapabilities = Object.keys(capabilities).length
+      const highRisk = Object.values(capabilities).filter((meta) => meta.risk === 'high').length
+      // One click is a draft edit, not a save: the page still has to be saved
+      // before anything is granted. Empty stays empty (a real "nothing here").
+      const setAll = (envKey, value) => {
+        setDraft((current) => ({
+          ...current,
+          [envKey]: Object.fromEntries(Object.keys(capabilities).map((capability) => [capability, value])),
+        }))
+      }
 
       // Permissions are per-environment, so each environment gets its own
       // block, separated by a rule: a single wide table made one environment's
@@ -1079,6 +1122,19 @@ window.__ModuleLoader__.load({
         h('div', { style: { display: 'flex', alignItems: 'baseline', gap: '10px', flexWrap: 'wrap' } },
           h('span', { style: { fontSize: '13px', fontWeight: 600, color: T.text } }, envKey),
           h('span', { style: { fontSize: '11px', color: T.muted } }, t('write.envSummary', { granted, total: totalCapabilities })),
+          h('div', { style: { marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '8px' } },
+            highRisk ? h('span', { style: { fontSize: '11px', color: T.muted } }, t('write.selectAllRisk', { count: highRisk })) : null,
+            h('button', {
+              type: 'button',
+              style: { ...buttonStyle(), fontSize: '11px', padding: '2px 8px' },
+              onClick: () => setAll(envKey, true),
+            }, t('write.selectAll')),
+            h('button', {
+              type: 'button',
+              style: { ...buttonStyle(), fontSize: '11px', padding: '2px 8px' },
+              onClick: () => setAll(envKey, false),
+            }, t('write.clearAll')),
+          ),
         ),
         h('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } },
           Object.entries(groups).map(([group, entries]) => h('div', {
@@ -2076,6 +2132,15 @@ window.__ModuleLoader__.load({
           }
           sync()
           ctx.effect(() => locale.subscribe?.(sync) ?? (() => {}))
+          // Belt and braces: the service's own subscription and the framework
+          // event both fire on a switch, and either one is enough to re-translate.
+          ctx.effect(() => {
+            try {
+              return ctx.on?.('locale/change', sync) ?? (() => {})
+            } catch {
+              return () => {}
+            }
+          })
           // Registration is a courtesy for other surfaces reading this
           // namespace; the page never depends on it succeeding.
           ctx.effect(() => {

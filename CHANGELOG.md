@@ -4,6 +4,15 @@
 
 Versioning: bug fixes bump the patch, new tools/capabilities bump the minor. While the package is 0.x, a rename or a changed tool surface also bumps the minor, and the section starts with **Breaking**.
 
+## 0.51.0
+
+The settings page now follows DSH's language from the first paint, and one click can grant every capability for an environment.
+
+- The page no longer waits for the `locale` service to learn the language: it reads `<html lang>` (then `navigator.language`) at load time, so it starts Chinese when DSH is Chinese instead of rendering English until a callback fires.
+- The en/zh dictionaries are fetched once at load — the Host returns both regardless of the requested language — and again whenever the service or the `locale/change` event says the language changed. The translation no longer depends on a single injection surviving.
+- Permissions tab: each environment gets **Select all** and **Clear all**. They edit the draft only; nothing is saved until "Save permissions". Both keep the existing meaning of an empty array ("this environment grants nothing"), and a hint states how many high-risk capabilities the selection includes.
+- New labels are in both dictionaries; no new capability and no backend change.
+
 ## 0.50.0
 
 New `d365_plugin_write`: replace the DLL of an existing plug-in assembly, and nothing else.

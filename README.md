@@ -137,7 +137,7 @@ Prerequisites: DSH desktop; network access to `*.dynamics.com`; a read-only appl
 # From npm (latest on npm is currently 0.38.1)
 plugin_manager install_bundle target="dsh-d365-kit@0.38.1"
 
-# From Git (latest repo state, currently 0.50.0; replace main with a commit to pin)
+# From Git (latest repo state, currently 0.51.0; replace main with a commit to pin)
 plugin_manager install_bundle target="git+https://<your-git>/<group>/dsh-d365-kit.git#main"
 
 # From a local directory (link: code changes take effect immediately)
