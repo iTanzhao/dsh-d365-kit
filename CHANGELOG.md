@@ -4,6 +4,10 @@
 
 Versioning: bug fixes bump the patch, new tools/capabilities bump the minor. While the package is 0.x, a rename or a changed tool surface also bumps the minor, and the section starts with **Breaking**.
 
+## 0.51.1
+
+- Permissions tab: the two buttons became one **All permissions** checkbox per environment. Checked means every capability, unchecked means none, and a partial grant shows the mixed state. It still only edits the draft until "Save permissions".
+
 ## 0.51.0
 
 The settings page now follows DSH's language from the first paint, and one click can grant every capability for an environment.

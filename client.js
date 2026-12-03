@@ -1094,7 +1094,6 @@ window.__ModuleLoader__.load({
       }
 
       const totalCapabilities = Object.keys(capabilities).length
-      const highRisk = Object.values(capabilities).filter((meta) => meta.risk === 'high').length
       // One click is a draft edit, not a save: the page still has to be saved
       // before anything is granted. Empty stays empty (a real "nothing here").
       const setAll = (envKey, value) => {
@@ -1123,17 +1122,22 @@ window.__ModuleLoader__.load({
           h('span', { style: { fontSize: '13px', fontWeight: 600, color: T.text } }, envKey),
           h('span', { style: { fontSize: '11px', color: T.muted } }, t('write.envSummary', { granted, total: totalCapabilities })),
           h('div', { style: { marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '8px' } },
-            highRisk ? h('span', { style: { fontSize: '11px', color: T.muted } }, t('write.selectAllRisk', { count: highRisk })) : null,
-            h('button', {
-              type: 'button',
-              style: { ...buttonStyle(), fontSize: '11px', padding: '2px 8px' },
-              onClick: () => setAll(envKey, true),
-            }, t('write.selectAll')),
-            h('button', {
-              type: 'button',
-              style: { ...buttonStyle(), fontSize: '11px', padding: '2px 8px' },
-              onClick: () => setAll(envKey, false),
-            }, t('write.clearAll')),
+            h('label', {
+              style: { display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: T.muted, cursor: 'pointer' },
+            },
+            h('input', {
+              type: 'checkbox',
+              checked: granted === totalCapabilities && totalCapabilities > 0,
+              // A partial grant shows the mixed state so one click never lies about
+              // what is already ticked; clicking it then grants everything.
+              ref: (element) => {
+                if (element) element.indeterminate = granted > 0 && granted < totalCapabilities
+              },
+              onChange: (event) => setAll(envKey, event.target.checked),
+              style: { margin: 0 },
+            }),
+            t('write.selectAll'),
+            ),
           ),
         ),
         h('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } },
