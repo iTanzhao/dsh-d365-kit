@@ -33,7 +33,7 @@ Works once the package is published to the registry pnpm is configured against â
 plugin_manager install_bundle target="git+https://<your-git>/<group>/dsh-d365-kit.git#main"
 ```
 
-`#main` tracks the latest commit (currently 0.48.0); pin a commit SHA instead when you need a fixed version.
+`#main` tracks the latest commit (currently 0.48.1); pin a commit SHA instead when you need a fixed version.
 
 DSH pulls the package from git with pnpm. After installing, check:
 

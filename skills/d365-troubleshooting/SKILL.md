@@ -1,6 +1,6 @@
 ---
 name: d365-troubleshooting
-description: 用 dsh-d365-kit 排查 Dynamics 365 / Dataverse 插件失败：插件报错、跟踪日志、步骤注册、消息复现、异步作业。Use when a D365 plug-in, custom action, flow or async job fails and you need to find the cause with the d365_* tools.
+description: 用 dsh-d365-kit 排查 Dynamics 365 / Dataverse 插件失败：插件报错、跟踪日志、步骤注册、消息复现、异步作业。需要看 DLL 代码时，必须先让用户在远程 Git 源码、本地源码、反编译三者中选一个。Use when a D365 plug-in, custom action, flow or async job fails and you need to find the cause with the d365_* tools.
 ---
 
 # 排查 D365 插件失败
@@ -24,6 +24,7 @@ description: 用 dsh-d365-kit 排查 Dynamics 365 / Dataverse 插件失败：插
 | 插件报错，为什么 | `d365_diagnose action=trace-summary` → `trace-get`，先 `action=health` 排除异步作业 | 猜错误码 |
 | 为什么慢、时间花在哪 | `d365_diagnose action=perf-hotspots` → `perf-slowest` → `trace-stages` | 逐条打开跟踪日志 |
 | 这条 MR 的改动会不会弄坏目标环境 | `d365_code_check` | 先发上去再看 |
+| 必须看插件内部逻辑（DLL 代码） | 先让用户选：远程 Git 源码 / 本地源码 / 反编译（见下） | 直接反编译、从网上下载工具 |
 | 这条消息现在返回什么 | `d365_invoke` | Postman 手拼 |
 | 这条表的逻辑是不是在云流里 / 哪些 flow 会碰它 | `d365_flows refs` → `show` | 在 Power Automate 门户里逐条点开 |
 | 产物太大看不全 | `d365_reports action=view`（`match` 找 GUID） | 全量读文件 |
@@ -90,6 +91,16 @@ description: 用 dsh-d365-kit 排查 Dynamics 365 / Dataverse 插件失败：插
 - 一个环境有、另一个环境没有：`d365_contract`（插件步骤/程序集版本漂移）、`d365_layers`（谁盖住了谁）
 - 元数据本身对不上：`d365_metadata resource=attributes ... cast=...`（`DefaultValue`、`OptionSet`、`Targets` 必须先 cast）
 - 逻辑不在插件里、而是被云流接走了：`d365_flows refs entity=<表>` 看哪些 flow 会碰这张表，再 `show` 看它的触发器和步骤（云流的运行历史不在 Dataverse，失败要看 Power Automate 门户）
+
+## 需要看 DLL 代码时：先让用户选
+
+到这一步说明跟踪日志、注册信息和消息复现都解释不了，必须看程序集内部逻辑。**先停下，用提问卡让用户从下面三项里选一个**，不默认、不替用户决定：
+
+- **A. 远程 Git 源码**：用户给出仓库地址/分支。先核对程序集版本（`version`、`publickeytoken`）与哪个提交对得上，再读源码；对不上就回到用户确认，不要直接转 C。
+- **B. 本地源码**：用户给出本地路径。只读，不写入、不执行；路径在 workspace 外时先说明要读哪些文件。
+- **C. 反编译**：**只有用户明确选 C 才做**。优先本机已装的 `ilspycmd` 或 `ikdasm`；不要联网下载反编译工具，不要安装 dnSpy 之类的 GUI；只反编译、不执行 DLL；落盘后记录文件名、版本和 SHA-256；排查结束删除 DLL 与反编译产物。
+
+固定顺序 A → B → C，C 是最后手段。用户没选之前：不反编译、不下工具、不把“某段疑似逻辑”当成结论——只能把「需要看代码」作为阻塞点写清楚，并给出这三个选项。
 
 ## 错误码速查
 

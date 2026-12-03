@@ -4,6 +4,15 @@
 
 Versioning: bug fixes bump the patch, new tools/capabilities bump the minor. While the package is 0.x, a rename or a changed tool surface also bumps the minor, and the section starts with **Breaking**.
 
+## 0.48.1
+
+The troubleshooting skill now makes the DLL-source decision explicit instead of decompiling by default.
+
+- When traces, registration facts and a reproduced message cannot explain a failure, the skill stops and asks the user to choose: A remote Git source, B local source, C decompile — in that order.
+- Decompiling is only allowed after the user picks C; it prefers an already-installed `ilspycmd`/`ikdasm`, never downloads a decompiler, never runs the DLL, records the version and SHA-256, and deletes the artifacts when done.
+- A version mismatch in A or B goes back to the user; it does not silently become C.
+- The troubleshooting guide in both languages mirrors the rule, and a test locks the A → B → C order in the skill text.
+
 ## 0.48.0
 
 `d365_data_write` can stage a batch and write it with one approval instead of one card per record.

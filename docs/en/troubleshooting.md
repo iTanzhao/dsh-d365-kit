@@ -39,6 +39,20 @@ The first shows whether the plugin is present and active; the second checks cred
 
 ---
 
+## When the DLL code has to be read
+
+Only when traces, registration facts and a reproduced message cannot explain the failure. **Never decompile on your own**: first let the user choose one of these, in this order.
+
+| Option | The user provides | What you do |
+| --- | --- | --- |
+| A. Remote Git source | Repository URL / branch | Match the assembly's `version` and `publickeytoken` to a commit first, then read the source; if it does not match, go back to the user instead of switching to C |
+| B. Local source | A local path | Read-only; no writes, no execution |
+| C. Decompile | An explicit choice of C | Prefer an already-installed `ilspycmd` or `ikdasm`; never download a decompiler; decompile only, never run the DLL; record the version and SHA-256 and delete the artifacts afterwards |
+
+Rule: until the user chooses, do not decompile, do not install tools, and do not present a guess as a conclusion. C is the last resort; a version mismatch in A/B does not silently become C.
+
+---
+
 ## Install / loading problems
 
 ### Tools do not appear
