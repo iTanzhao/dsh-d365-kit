@@ -56,6 +56,7 @@ Configured in `d365.config.json`:
 | `customapi.create` | `POST customapis` | Custom API | Create an unmanaged Custom API with request parameters and response properties in the chosen solution; the name must match the publisher prefix |
 | `customapi.update` | `PATCH customapis(id)` | Custom API | Change an unmanaged Custom API's display name / description / privacy / privilege / plug-in type, or add parameters; managed APIs and immutable fields are always refused |
 | `workflow.write` | `PATCH workflows` | Workflow | Rename or re-describe an unmanaged, inactive definition, or activate/deactivate a classic workflow; invoking a custom action also needs `message.invoke` + `data.write` |
+| `plugin.write` | `PATCH pluginassemblies` | Plug-in | Replace the DLL of an existing unmanaged assembly; types, steps and images are not registered, changed or deleted |
 
 Tick them per environment under Permissions in the settings page; "Copy to all environments" is supported.
 

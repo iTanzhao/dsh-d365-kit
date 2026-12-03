@@ -7,9 +7,9 @@
 一个 DSH bundle，两部分：
 
 ```
-index.js      # Host 侧：注册 19 个工具、挂设置页的 HTTP 路由
+index.js      # Host 侧：注册 20 个工具、挂设置页的 HTTP 路由
 client.js     # Web 侧：设置页（六个标签，无构建步骤，直接是浏览器模块）
-lib/*.js      # Host 侧全部逻辑（58 个模块）
+lib/*.js      # Host 侧全部逻辑（60 个模块）
 ```
 
 零运行时依赖：只用 Node 内置的 `fetch` / `fs` / `path`。没有 TypeScript、没有打包器、没有 `node_modules`。
@@ -38,6 +38,7 @@ lib/
   write-actions.js    全部写操作的 planner 与 executor（唯一改环境的代码）
   customapi-actions.js Custom API 的 planner：创建（深插入参数）与更新（不可变字段校验）
   workflow-actions.js 经典工作流的 planner：改名/改描述、启停激活行、调用 Action
+  plugin-actions.js   插件程序集的 planner：校验本地 DLL、定位已有程序集、统计类型/步骤
   write-store.js      计划与变更记录的读写、计划状态机
   preflight.js        执行前空闲检查（msdyn_solutionhistories）
   settings-store.js   设置页的数据层（环境、权限、常规参数、GitLab）

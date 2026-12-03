@@ -5,7 +5,7 @@
 A **delivery toolkit for Dynamics 365 CE / Dataverse: development, pre-deployment checks, controlled changes and troubleshooting**, installed as a [DeepSeek Harness](https://github.com/deepseek-ai) bundle.
 It turns a real D365 organization into something an agent can query directly: metadata, solution layers, snapshot diffs, references, migration risk, the impact of code changes, and controlled writes.
 
-> Nineteen tools, one settings page, three bundled skills. Read-only by default: tick a capability and it may do exactly that — even metadata reads are a tick of "Read metadata", on by default.
+> Twenty tools, one settings page, three bundled skills. Read-only by default: tick a capability and it may do exactly that — even metadata reads are a tick of "Read metadata", on by default.
 
 ```
 You: which forms and views still use the contoso_customertier field on account in DEV?
@@ -80,6 +80,7 @@ Most day-to-day friction in D365 projects is not "can't write code", it is **inf
 | --- | --- |
 | `d365_metadata_write` | Add/update/delete option values, add/update/delete fields, rename a table, add or remove system view columns, remove a custom layer, create/update an unmanaged solution, create/update a Custom API; a plan with real changes must bind a user-confirmed solution; `plan-*` only produces a plan, `execute` requires manual confirmation |
 | `d365_workflow_write` | Classic workflows, actions and business rules: rename/re-describe an unmanaged, inactive definition, activate/deactivate, or invoke a custom action; `plan-*` then `execute` with manual confirmation (`workflow.write`) |
+| `d365_plugin_write` | Replace an existing plug-in assembly's DLL only: no type, step or image is registered or changed, missing assemblies are refused; `plan-*` then `execute` (`plugin.write`) |
 
 ### Migration and checks
 
@@ -136,7 +137,7 @@ Prerequisites: DSH desktop; network access to `*.dynamics.com`; a read-only appl
 # From npm (latest on npm is currently 0.38.1)
 plugin_manager install_bundle target="dsh-d365-kit@0.38.1"
 
-# From Git (latest repo state, currently 0.49.0; replace main with a commit to pin)
+# From Git (latest repo state, currently 0.50.0; replace main with a commit to pin)
 plugin_manager install_bundle target="git+https://<your-git>/<group>/dsh-d365-kit.git#main"
 
 # From a local directory (link: code changes take effect immediately)
@@ -262,6 +263,7 @@ An environment with no entry has never been configured and gets only `metadata.r
 | `customapi.create` | `POST customapis` | Create a Custom API with request parameters and response properties |
 | `customapi.update` | `PATCH customapis(id)` | Change a Custom API's editable fields and add parameters |
 | `workflow.write` | `PATCH workflows` | Rename/re-describe an unmanaged inactive workflow, activate/deactivate, invoke an action |
+| `plugin.write` | `PATCH pluginassemblies` | Replace the DLL of an existing unmanaged plug-in assembly (binary only) |
 | `role.admin` | role membership and privilege `PATCH` | Change security-role members and privileges (off by default) |
 
 A metadata plan with **real changes** must bind a solution: the value is chosen by the user in the conversation (the configured default is only a prompt to confirm), the plan shows the target solution and asks again; a plan that changes nothing is not carried into any solution.
@@ -299,7 +301,7 @@ See [docs/en/permissions.md](docs/en/permissions.md) for details.
 | Document | Contents |
 | --- | --- |
 | [docs/en/installation.md](docs/en/installation.md) | Installation, first-time setup, credentials, upgrade, uninstall |
-| [docs/en/tools.md](docs/en/tools.md) | Parameters, return values and examples for the 19 tools |
+| [docs/en/tools.md](docs/en/tools.md) | Parameters, return values and examples for the 20 tools |
 | [docs/en/scenarios.md](docs/en/scenarios.md) | Complete walkthroughs for 12 real scenarios |
 | [docs/en/permissions.md](docs/en/permissions.md) | Capability table, write flow, pre-flight check, safety boundary |
 | [docs/en/checks.md](docs/en/checks.md) | Rules and confidence levels for migration assessment, contract drift and code checks |
@@ -328,7 +330,7 @@ See [docs/en/permissions.md](docs/en/permissions.md) for details.
 ## Development
 
 ```
-index.js              # Host entry: registers the 19 tools, mounts the settings page routes
+index.js              # Host entry: registers the 20 tools, mounts the settings page routes
 client.js             # settings page (six tabs, no build step)
 lib/
   client.js           # Dataverse Web API client (retry, paging, permission gate)

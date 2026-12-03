@@ -7,9 +7,9 @@
 One DSH bundle in two parts:
 
 ```
-index.js      # Host side: registers the 19 tools, mounts the settings page HTTP routes
+index.js      # Host side: registers the 20 tools, mounts the settings page HTTP routes
 client.js     # Web side: settings page (six tabs, no build step, a browser module directly)
-lib/*.js      # All Host-side logic (58 modules)
+lib/*.js      # All Host-side logic (60 modules)
 ```
 
 Zero runtime dependencies: only Node's built-in `fetch` / `fs` / `path`. No TypeScript, no bundler, no `node_modules`.
@@ -39,6 +39,7 @@ lib/
   write-actions.js    Planner and executor for all writes (the only code that changes an environment)
   customapi-actions.js Custom API planner: create (deep-insert parameters) and update (immutable-field checks)
   workflow-actions.js Classic workflow planner: rename/re-describe, activation-row setstate, invoke an action
+  plugin-actions.js   Plug-in assembly planner: validate a local DLL, locate the existing assembly, count types/steps
   write-store.js      Plan and change-record read/write, plan state machine
   preflight.js        Pre-execution idle check (msdyn_solutionhistories)
   settings-store.js   Settings page data layer (environments, permissions, general params, GitLab)

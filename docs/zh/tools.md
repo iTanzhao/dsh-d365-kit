@@ -2,12 +2,12 @@
 
 **[English](../en/tools.md)** | 简体中文
 
-19 个工具，全部以 `d365_` 开头。返回默认是「摘要 + 文件路径」：正文太长时落文件，对话里只给结论与位置。少数短结果不落文件——`d365_data` 的 `count` / `group`、以及小到能完整放进对话的清单——这时答案本身就在对话里，没有文件可打开。
+20 个工具，全部以 `d365_` 开头。返回默认是「摘要 + 文件路径」：正文太长时落文件，对话里只给结论与位置。少数短结果不落文件——`d365_data` 的 `count` / `group`、以及小到能完整放进对话的清单——这时答案本身就在对话里，没有文件可打开。
 
 约定：
 
 - **环境参数**：`environment`（单个）、`environments`（数组）、`allEnvironments`（全部）。省略时用配置的默认环境。
-- **只读与写入**：只有 `d365_metadata_write execute`、`d365_workflow_write execute`、`d365_data_write`、`d365_data_sync execute`、`d365_invoke`（POST）、`d365_roles execute` 会改环境，且必须人在确认卡片上批准。
+- **只读与写入**：只有 `d365_metadata_write execute`、`d365_workflow_write execute`、`d365_plugin_write execute`、`d365_data_write`、`d365_data_sync execute`、`d365_invoke`（POST）、`d365_roles execute` 会改环境，且必须人在确认卡片上批准。
 - **产物**：`<工作区>/.d365/`。返回里给的是**绝对路径**，可直接用文件工具打开。
 
 ## 按问题查
@@ -23,6 +23,7 @@
 | 组件在不在目标环境、导入会不会覆盖别人的层 | `d365_migrate` | `d365_diff` |
 | 把 DEV 的一批记录复制到 SIT | `d365_data_sync plan` → `execute`（保持 GUID、lookup 解析、确认卡） | `d365_data_write` 逐条手抄 |
 | 改经典工作流的名称/描述、启停、调自定义操作 | `d365_workflow_write` | `d365_flows`（只读云流） |
+| 换插件程序集的 DLL（不碰类型、步骤、映像） | `d365_plugin_write` | 反编译或手拼 Web API |
 | 改一批已存在记录的某个字段 | `d365_data_sync plan-update` → `execute` | `d365_data_write` 一条一张卡 |
 | 改一条记录 / 新建一条 | `d365_data_write` | `d365_metadata_write` |
 | 改元数据：加字段、改显示名、加选项值、移除自定义层 | `d365_metadata_write`（`plan-*` 只读，`execute` 确认） | 手写 Web API |
@@ -805,6 +806,36 @@ N:N 关联不占字段，迁移时很容易被漏掉。`plan` 会检测选中记
 ```
 
 `d365_flows` 只读云流；这里读写的是经典 `workflow` 表（category 0-3）。计划、确认与变更记录见 [permissions.md](permissions.md)。
+
+---
+
+## d365_plugin_write
+
+替换已有插件程序集的 DLL 字节。**只换二进制**：不注册类型、不注册步骤、不改映像、不启停、不删除。首次注册仍用插件注册工具或部署流水线——半注册（只有 DLL 没有步骤）比明确拒绝更糟。
+
+| `action` | 做什么 | 需要 |
+| --- | --- | --- |
+| `plan-update-assembly` | 读本地 DLL，生成替换计划 | `plugin.write` |
+| `list` / `execute` / `cancel` | 查看 / 确认执行 / 删除计划 | 执行时再校验能力 |
+
+规则：
+
+- 程序集必须已存在。找不到报 `assembly-not-found`，并提示先用插件注册工具注册；本工具不创建程序集。
+- 受管程序集拒绝（`assembly-managed`）；同名多个报 `assembly-ambiguous`。
+- DLL 必须存在、非空、以 `MZ` 开头、≤16 MB；版本号（可选）必须是四段数字。
+- 计划里带 DLL 的 base64、SHA-256、大小和版本：确认卡展示的就是将要发送的内容。
+- 执行只 `PATCH pluginassemblies(<id>)`，提交 `content`，传了 `version` 才一起提交；不发布。
+- 执行前后各读一次类型/步骤数量，结果里报告“未变化”，证明没有动注册。
+
+```json
+{ "action": "plan-update-assembly", "environment": "dev", "assembly": "Contoso.Plugins", "dllPath": "E:\\src\\Contoso.Plugins\\bin\\Release\\Contoso.Plugins.dll", "version": "1.2.3.4" }
+```
+
+```json
+{ "action": "execute", "planId": "<plan id>" }
+```
+
+**DLL 来源**：用户指定的本地 DLL，或本地源码编译出的 DLL。两者都没有时工具拒绝并让用户手动注册；不会反编译源码来凑注册文件。
 
 ---
 

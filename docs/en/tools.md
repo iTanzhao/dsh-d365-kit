@@ -2,12 +2,12 @@
 
 **English** | [简体中文](../zh/tools.md)
 
-19 tools, all prefixed with `d365_`. Results are "summary + file path": when the body is too long it goes to a file, and the conversation only gets the conclusion and the location. A few short answers skip the file — `d365_data count` / `group`, and lists small enough to fit in the conversation — so there is no artifact to open for those.
+20 tools, all prefixed with `d365_`. Results are "summary + file path": when the body is too long it goes to a file, and the conversation only gets the conclusion and the location. A few short answers skip the file — `d365_data count` / `group`, and lists small enough to fit in the conversation — so there is no artifact to open for those.
 
 Conventions:
 
 - **Environment parameters**: `environment` (single), `environments` (array), `allEnvironments` (all). When omitted, the configured default environment is used.
-- **Read vs. write**: only `d365_metadata_write execute`, `d365_workflow_write execute`, `d365_data_write`, `d365_data_sync execute`, `d365_invoke` (POST) and `d365_roles execute` change an environment, and each must be approved by a human on a confirmation card.
+- **Read vs. write**: only `d365_metadata_write execute`, `d365_workflow_write execute`, `d365_plugin_write execute`, `d365_data_write`, `d365_data_sync execute`, `d365_invoke` (POST) and `d365_roles execute` change an environment, and each must be approved by a human on a confirmation card.
 - **Artifacts**: `<workspace>/.d365/`. Paths are returned as **absolute paths** and can be opened directly with the file tools.
 
 ## Which tool for which question
@@ -24,6 +24,7 @@ Conventions:
 | Copy a batch of records from DEV to SIT | `d365_data_sync plan` → `execute` (keeps GUIDs, resolves lookups, confirmation card) | Hand-copying with `d365_data_write` |
 | Change one field on many existing records | `d365_data_sync plan-update` → `execute` | `d365_data_write` (one card per record) |
 | Rename, activate or deactivate a classic workflow, or call a custom action | `d365_workflow_write` | `d365_flows` (cloud flows are read-only) |
+| Replace a plug-in assembly's DLL (types, steps and images untouched) | `d365_plugin_write` | Decompiling or hand-writing Web API calls |
 | Change or create a single record | `d365_data_write` | `d365_metadata_write` |
 | Change metadata: add a column, relabel, add an option value, remove a custom layer | `d365_metadata_write` (`plan-*` is read-only, `execute` confirms) | Hand-written Web API |
 | What does this record look like, how many are there | `d365_data` (`count` / `group` / `sample` / `query`) | `d365_metadata` |
@@ -803,6 +804,36 @@ Action invocation follows the same path rules as `d365_invoke`: `POST contoso_Do
 ```
 
 `d365_flows` reads cloud flows; this tool reads and writes the classic `workflow` table (categories 0-3). Plans, confirmation and the change ledger are covered in [permissions.md](permissions.md).
+
+---
+
+## d365_plugin_write
+
+Replaces the DLL bytes of an existing plug-in assembly. **Binary only**: no type, step or image is registered, changed or deleted, and nothing is activated or unpublished. First-time registration still belongs to the Plug-in Registration Tool or the deployment pipeline — a half-registered assembly (DLL without steps) is worse than a clear refusal.
+
+| `action` | What it does | Needs |
+| --- | --- | --- |
+| `plan-update-assembly` | Read a local DLL and build the replacement plan | `plugin.write` |
+| `list` / `execute` / `cancel` | List, confirm and run, or delete a plan | capabilities are re-checked at execute |
+
+Rules:
+
+- The assembly must already exist. A missing one is `assembly-not-found` with a pointer to manual registration; this tool does not create assemblies.
+- Managed assemblies are refused (`assembly-managed`); more than one with the same name is `assembly-ambiguous`.
+- The DLL must exist, be non-empty, start with `MZ`, and be at most 16 MB; an optional version must have four numeric parts.
+- The plan carries the DLL's base64 content, SHA-256, size and version: the confirmation card shows exactly what will be sent.
+- Execution only `PATCH pluginassemblies(<id>)` with `content`, plus `version` when one was planned. No publish.
+- Types and steps are counted before and after; the result reports them unchanged, proving registrations were not touched.
+
+```json
+{ "action": "plan-update-assembly", "environment": "dev", "assembly": "Contoso.Plugins", "dllPath": "E:\\src\\Contoso.Plugins\\bin\\Release\\Contoso.Plugins.dll", "version": "1.2.3.4" }
+```
+
+```json
+{ "action": "execute", "planId": "<plan id>" }
+```
+
+**DLL source**: a local DLL the user names, or a DLL built from local source. Without either, the tool refuses and asks for manual registration; it never decompiles source to produce a registration artifact.
 
 ---
 

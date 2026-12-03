@@ -4,6 +4,16 @@
 
 Versioning: bug fixes bump the patch, new tools/capabilities bump the minor. While the package is 0.x, a rename or a changed tool surface also bumps the minor, and the section starts with **Breaking**.
 
+## 0.50.0
+
+New `d365_plugin_write`: replace the DLL of an existing plug-in assembly, and nothing else.
+
+- New tool with `plan-update-assembly` plus `list` / `execute` / `cancel`. The plan carries the DLL's base64 content, SHA-256, size and version; `execute` sends exactly what was shown on the confirmation card.
+- The assembly must already exist. A missing one is refused (`assembly-not-found`) with a pointer to manual registration — this tool never creates assemblies, types, steps or images. Managed assemblies (`assembly-managed`) and ambiguous names are refused.
+- Only `PATCH pluginassemblies(<id>)` with `content` (and `version` when planned). Type and step counts are read before and after and reported unchanged; nothing is published and no backup is kept.
+- New capability `plugin.write`, disabled by default and re-checked at execute.
+- DLL source: a local DLL the user names, or one built from local source; without either, registration stays manual.
+
 ## 0.49.0
 
 `d365_metadata_write` can add existing components to an unmanaged solution, additively.

@@ -4,6 +4,16 @@
 
 版本语义：修 bug 升 patch，加工具/加能力升 minor。0.x 期间改名或改动工具面也升 minor，并在小节开头写 **Breaking**。
 
+## 0.50.0
+
+新增 `d365_plugin_write`：只替换已有插件程序集的 DLL，别的一律不动。
+
+- 新工具，含 `plan-update-assembly` 与 `list` / `execute` / `cancel`。计划里带 DLL 的 base64、SHA-256、大小和版本；`execute` 发出的就是确认卡上展示的那份内容。
+- 程序集必须已存在。找不到直接拒绝（`assembly-not-found`），并提示先手动注册——本工具从不创建程序集、类型、步骤或映像。受管程序集（`assembly-managed`）和同名多结果同样拒绝。
+- 只 `PATCH pluginassemblies(<id>)` 提交 `content`（计划了版本才带 `version`）。执行前后统计类型/步骤数量并报告“未变化”；不发布，也不做旧 DLL 备份。
+- 新能力 `plugin.write`，默认关闭，执行时重新校验。
+- DLL 来源：用户指定的本地 DLL，或本地源码编译出的 DLL；两者都没有就保持手动注册。
+
 ## 0.49.0
 
 `d365_metadata_write` 支持把已有组件加入未受管解决方案，只增不减。

@@ -22,6 +22,7 @@ const EXPECTED = [
   'd365_metadata',
   'd365_metadata_write',
   'd365_migrate',
+  'd365_plugin_write',
   'd365_refs',
   'd365_reports',
   'd365_roles',
@@ -45,7 +46,7 @@ function fakeContext() {
   return { ctx, tools, skills }
 }
 
-test('the plugin registers exactly the nineteen documented tools', async () => {
+test('the plugin registers exactly the twenty documented tools', async () => {
   const plugin = await import('../index.js')
   const { ctx, tools } = fakeContext()
 

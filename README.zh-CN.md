@@ -5,7 +5,7 @@
 Dynamics 365 CE / Dataverse 的**交付工具箱：开发、部署前检查、受控变更与排障**，作为 [DeepSeek Harness](https://github.com/deepseek-ai) 的 bundle 安装。
 它把一个真实的 D365 组织变成 agent 能直接查的东西：元数据、解决方案层、快照差异、引用关系、迁移风险、代码改动的影响面，以及受控的写入。
 
-> 十九个工具、一个设置页、三个内置 skill。默认只读：勾选什么就只做什么，元数据也由「读取元数据」这一项控制（默认开启）。
+> 二十个工具、一个设置页、三个内置 skill。默认只读：勾选什么就只做什么，元数据也由「读取元数据」这一项控制（默认开启）。
 
 ```
 你：DEV 的 account 上 contoso_customertier 这个字段，现在还有哪些表单和视图在用它？
@@ -80,6 +80,7 @@ D365 项目的日常摩擦，大多不是"不会写代码"，而是**环境之�
 | --- | --- |
 | `d365_metadata_write` | 选项集增/改/删值、新增/改/删字段、改表显示名、增删系统视图列、移除自定义层、新建/改解决方案、新建/改 Custom API；有改动的计划必须绑定用户确认的解决方案；`plan-*` 只出计划，`execute` 必须人工确认 |
 | `d365_workflow_write` | 经典工作流、操作、业务规则：改未受管且未激活定义的名称/描述、启停、调自定义操作；`plan-*` 出计划，`execute` 人工确认（`workflow.write`） |
+| `d365_plugin_write` | 只换已有插件程序集的 DLL：不注册/不修改类型、步骤与映像，程序集不存在时拒绝；`plan-*` 出计划，`execute` 人工确认（`plugin.write`） |
 
 ### 迁移与检查
 
@@ -136,7 +137,7 @@ DSH Web UI 的「设置 → D365 工具箱」，六个标签页：
 # 从 npm 安装（当前 npm 上最新是 0.38.1）
 plugin_manager install_bundle target="dsh-d365-kit@0.38.1"
 
-# 从 Git 安装（拿仓库最新，当前 0.49.0；可把 main 换成某个 commit 固定版本）
+# 从 Git 安装（拿仓库最新，当前 0.50.0；可把 main 换成某个 commit 固定版本）
 plugin_manager install_bundle target="git+https://<your-git>/<group>/dsh-d365-kit.git#main"
 
 # 或从本地目录安装（link，改代码立刻生效）
@@ -262,6 +263,7 @@ d365_contract action=drift source=dev targets=["sit","uat"] forms=true
 | `customapi.create` | `POST customapis` | 新建 Custom API（含请求参数与响应属性） |
 | `customapi.update` | `PATCH customapis(id)` | 改 Custom API 可改字段、增补参数 |
 | `workflow.write` | `PATCH workflows` | 重命名/改描述未受管未激活的工作流、启停、调 Action |
+| `plugin.write` | `PATCH pluginassemblies` | 替换已有未受管插件程序集的 DLL（只换二进制） |
 | `role.admin` | 角色归属与权限 `PATCH` | 改安全角色成员与权限（默认关闭） |
 
 元数据计划只要**有实际改动**，就必须绑定一个解决方案：值由用户在对话里确定（默认值也要用户确认），计划会显示目标解决方案并再问一次；没有任何改动的计划不进入解决方案。
@@ -299,7 +301,7 @@ d365_contract action=drift source=dev targets=["sit","uat"] forms=true
 | 文档 | 内容 |
 | --- | --- |
 | [docs/installation.md](docs/zh/installation.md) | 安装、首次配置、凭据、升级、卸载 |
-| [docs/tools.md](docs/zh/tools.md) | 19 个工具的参数、返回与示例 |
+| [docs/tools.md](docs/zh/tools.md) | 20 个工具的参数、返回与示例 |
 | [docs/scenarios.md](docs/zh/scenarios.md) | 12 个真实场景的完整走法 |
 | [docs/permissions.md](docs/zh/permissions.md) | 能力表、写入流程、预检查、安全边界 |
 | [docs/checks.md](docs/zh/checks.md) | 迁移评估、契约漂移、代码检查的规则与置信度 |
@@ -328,7 +330,7 @@ d365_contract action=drift source=dev targets=["sit","uat"] forms=true
 ## 开发
 
 ```
-index.js              # Host 入口：注册 19 个工具、挂设置页路由
+index.js              # Host 入口：注册 20 个工具、挂设置页路由
 client.js             # 设置页（六个标签，无构建步骤）
 lib/
   client.js           # Dataverse Web API 客户端（重试、分页、权限闸）

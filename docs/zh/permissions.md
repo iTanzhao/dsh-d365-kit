@@ -56,6 +56,7 @@
 | `customapi.create` | `POST customapis` | Custom API | 在选定解决方案中新建未受管 Custom API（含请求参数、响应属性）；名称必须匹配发布者前缀 |
 | `customapi.update` | `PATCH customapis(id)` | Custom API | 改未受管 Custom API 的显示名 / 描述 / 可见性 / 执行权限 / 插件类型，或增补参数；受管与不可变字段一律拒绝 |
 | `workflow.write` | `PATCH workflows` | 工作流 | 改未受管、未激活定义的名称 / 描述，或启停经典工作流；调用自定义操作另需 `message.invoke` + `data.write` |
+| `plugin.write` | `PATCH pluginassemblies` | 插件 | 替换已有未受管程序集的 DLL；不注册、不修改、不删除类型 / 步骤 / 映像 |
 
 设置页「权限」里按环境勾选，支持「复制到其他环境」。
 
