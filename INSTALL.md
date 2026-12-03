@@ -32,7 +32,7 @@ This needs the package to be published to the registry pnpm uses — public npm 
 plugin_manager install_bundle target="git+https://<your Git>/<group>/dsh-d365-kit.git#main"
 ```
 
-`#main` tracks the latest commit (currently 0.48.1); replace it with a commit SHA to pin.
+`#main` tracks the latest commit (currently 0.49.0); replace it with a commit SHA to pin.
 
 ### Option 3: Install from a local directory
 

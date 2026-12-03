@@ -676,6 +676,7 @@ Metadata changes. **`plan-*` actions are read-only** and only produce a plan; `e
 | `plan-remove-layer` | `component`, `componentType` (11 types, see the end of this section), `acknowledge: true` | Remove the top-most unmanaged layer of a component (high risk) |
 | `plan-create-solution` | `solution`, `publisher`; optional `friendlyName`, `version`, `description` | Create an **unmanaged** solution; version defaults to `1.0.0.0`, the publisher must already exist |
 | `plan-update-solution` | `solution`; optional `friendlyName`, `version`, `description` | Change an unmanaged solution's display name / version / description; no operation is planned when nothing differs |
+| `plan-add-solution-components` | `solution`, `components` (each `componentType`, `objectId`, optional `name`) | Add existing components to an unmanaged solution; additive only, and entries already present / managed / duplicated are skipped with a reason; at most 200 per plan |
 | `plan-create-custom-api` | `customApi` (`uniqueName`, `bindingType`, etc.), `solutionUniqueName` | Create a Custom API in the chosen unmanaged solution; request parameters and response properties are deep-inserted with the main record |
 | `plan-update-custom-api` | `customApi.uniqueName`, the fields to change | Change only display name / description / privacy / execute privilege / plug-in type, plus new or re-described parameters; binding, function flag, processing step and existing parameter types are immutable |
 | `list` | — | List pending plans |
@@ -692,6 +693,8 @@ Common parameters:
 | `force` | `execute`: skip the "environment is publishing / importing" check; use only when that record is confirmed to be stale |
 
 `plan-create-solution` / `plan-update-solution` name the target with `solution` and ignore `solutionUniqueName`; `managed` only accepts `false`, and a managed solution is refused while planning. They require the `solution.create` / `solution.update` capabilities.
+
+`plan-add-solution-components` also names the target with `solution` and ignores `solutionUniqueName`. It is additive only: each item is one `AddSolutionComponent` with `AddRequiredComponents: false` and `DoNotIncludeSubcomponents: true`, so nothing is removed from the original solution, no dependency is pulled in silently, and the component definition is never changed. `componentType` is the numeric type (1 table, 2 column, 26 view, 29 workflow, 60 form, 61 web resource, …); `objectId` is the `solutioncomponents.objectid` GUID in the target environment. Planning skips entries already in the solution, managed components (where the flag is readable), and duplicates; a managed solution is refused outright. Execution continues past a failed item and lists it in the result, and requires the `solution.component.add` capability.
 
 `plan-create-custom-api` / `plan-update-custom-api` treat a Custom API as metadata: a create is one `POST customapis` with request parameters and response properties under `CustomAPIRequestParameters` / `CustomAPIResponseProperties`; an update sends only the fields that differ. The `customApi` fields:
 

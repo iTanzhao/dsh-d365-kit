@@ -4,6 +4,15 @@
 
 版本语义：修 bug 升 patch，加工具/加能力升 minor。0.x 期间改名或改动工具面也升 minor，并在小节开头写 **Breaking**。
 
+## 0.49.0
+
+`d365_metadata_write` 支持把已有组件加入未受管解决方案，只增不减。
+
+- 新动作 `plan-add-solution-components`：传目标 `solution` 和显式 `components` 清单（`componentType`、`objectId`，可选 `name`）。计划会列出要添加的组件，以及每条被跳过的原因。
+- 只碰未受管目标：受管解决方案在计划阶段直接拒绝。已在方案中的、本次请求重复的、能读到受管标记且为受管的条目，都会带原因跳过。
+- 执行时调用 `AddSolutionComponent`，固定 `AddRequiredComponents: false`、`DoNotIncludeSubcomponents: true`；不从任何方案移除内容，也不静默拖入依赖。单条失败不影响其余条目，失败会列在结果里。
+- 新能力 `solution.component.add`，默认关闭，执行时重新校验。单个计划最多 200 个组件。
+
 ## 0.48.1
 
 排障 skill 把“要不要看 DLL 代码”变成必须先问的决策，不再默认反编译。

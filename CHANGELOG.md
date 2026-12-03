@@ -4,6 +4,15 @@
 
 Versioning: bug fixes bump the patch, new tools/capabilities bump the minor. While the package is 0.x, a rename or a changed tool surface also bumps the minor, and the section starts with **Breaking**.
 
+## 0.49.0
+
+`d365_metadata_write` can add existing components to an unmanaged solution, additively.
+
+- New action `plan-add-solution-components`: pass the target `solution` and an explicit `components` list (`componentType`, `objectId`, optional `name`). The plan shows what will be added and why anything was skipped.
+- Only unmanaged targets: a managed solution is refused while planning. Entries already in the solution, duplicated in the request, or whose managed flag reads as true are skipped with a reason.
+- Execution sends `AddSolutionComponent` with `AddRequiredComponents: false` and `DoNotIncludeSubcomponents: true`; nothing is removed from any solution and no dependency is pulled in silently. A failed item does not stop the rest and is listed in the result.
+- New capability `solution.component.add`, disabled by default and re-checked at execute. A plan is capped at 200 components.
+
 ## 0.48.1
 
 The troubleshooting skill now makes the DLL-source decision explicit instead of decompiling by default.

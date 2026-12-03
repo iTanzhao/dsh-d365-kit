@@ -678,6 +678,7 @@ N:N 关联不占字段，迁移时很容易被漏掉。`plan` 会检测选中记
 | `plan-remove-layer` | `component`、`componentType`（11 类，见本节末）、`acknowledge: true` | 移除组件最上面的未受管自定义层（高危） |
 | `plan-create-solution` | `solution`、`publisher`；可选 `friendlyName`、`version`、`description` | 新建**未受管**解决方案；版本默认 `1.0.0.0`，发布者必须已存在 |
 | `plan-update-solution` | `solution`；可选 `friendlyName`、`version`、`description` | 改未受管解决方案的显示名 / 版本 / 描述；没有变化时不生成操作 |
+| `plan-add-solution-components` | `solution`、`components`（每项 `componentType`、`objectId`，可选 `name`） | 把已有组件加入未受管解决方案；只增不减，已在方案内 / 受管 / 重复的条目跳过并给出原因；单次最多 200 条 |
 | `plan-create-custom-api` | `customApi`（`uniqueName`、`bindingType` 等）、`solutionUniqueName` | 在选定的未受管解决方案里新建 Custom API；请求参数与响应属性随主记录一次深插入 |
 | `plan-update-custom-api` | `customApi.uniqueName`、要改的字段 | 只改显示名 / 描述 / 可见性 / 执行权限 / 插件类型，以及新增或改描述的请求参数、响应属性；绑定、函数标记、处理步骤和已保存参数的类型不可变 |
 | `list` | — | 列待确认计划 |
@@ -694,6 +695,8 @@ N:N 关联不占字段，迁移时很容易被漏掉。`plan` 会检测选中记
 | `force` | `execute`：跳过「环境正在发布/导入」检查，只用于确认那条记录是残留 |
 
 `plan-create-solution` / `plan-update-solution` 用 `solution` 指定目标解决方案，不读 `solutionUniqueName`；`managed` 只接受 `false`，受管解决方案在计划阶段就会被拒绝。两者分别需要 `solution.create` / `solution.update` 能力。
+
+`plan-add-solution-components` 同样用 `solution` 指定目标方案，不读 `solutionUniqueName`。它只做加法：每个条目对应一次 `AddSolutionComponent`，带 `AddRequiredComponents: false`、`DoNotIncludeSubcomponents: true`，因此不会从原方案移除任何组件、不会静默拖入依赖，也不改组件定义。`componentType` 用数字（1 表、2 字段、26 视图、29 工作流、60 表单、61 Web 资源等），`objectId` 是目标环境的 `solutioncomponents.objectid` GUID。计划阶段会跳过已在目标方案中的、受管的（能读到标记时）和重复的条目；受管方案直接拒绝。执行逐条继续，失败的条目列在结果里，需要 `solution.component.add` 能力。
 
 `plan-create-custom-api` / `plan-update-custom-api` 把 Custom API 当作元数据：创建是一次 `POST customapis`，请求参数与响应属性放在 `CustomAPIRequestParameters` / `CustomAPIResponseProperties` 里一起插入；更新只发送实际变化的字段。`customApi` 的主要字段：
 

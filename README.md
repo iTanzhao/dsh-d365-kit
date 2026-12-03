@@ -136,7 +136,7 @@ Prerequisites: DSH desktop; network access to `*.dynamics.com`; a read-only appl
 # From npm (latest on npm is currently 0.38.1)
 plugin_manager install_bundle target="dsh-d365-kit@0.38.1"
 
-# From Git (latest repo state, currently 0.48.1; replace main with a commit to pin)
+# From Git (latest repo state, currently 0.49.0; replace main with a commit to pin)
 plugin_manager install_bundle target="git+https://<your-git>/<group>/dsh-d365-kit.git#main"
 
 # From a local directory (link: code changes take effect immediately)
@@ -258,6 +258,7 @@ An environment with no entry has never been configured and gets only `metadata.r
 | `layer.remove` | `RemoveActiveCustomizations` | Remove a component's top-most unmanaged layer (high risk) |
 | `solution.create` | `POST solutions` | Create an unmanaged solution |
 | `solution.update` | `PATCH solutions(id)` | Change an unmanaged solution's display name / version / description |
+| `solution.component.add` | `AddSolutionComponent` | Add existing components to an unmanaged solution (additive only) |
 | `customapi.create` | `POST customapis` | Create a Custom API with request parameters and response properties |
 | `customapi.update` | `PATCH customapis(id)` | Change a Custom API's editable fields and add parameters |
 | `workflow.write` | `PATCH workflows` | Rename/re-describe an unmanaged inactive workflow, activate/deactivate, invoke an action |

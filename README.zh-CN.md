@@ -136,7 +136,7 @@ DSH Web UI 的「设置 → D365 工具箱」，六个标签页：
 # 从 npm 安装（当前 npm 上最新是 0.38.1）
 plugin_manager install_bundle target="dsh-d365-kit@0.38.1"
 
-# 从 Git 安装（拿仓库最新，当前 0.48.1；可把 main 换成某个 commit 固定版本）
+# 从 Git 安装（拿仓库最新，当前 0.49.0；可把 main 换成某个 commit 固定版本）
 plugin_manager install_bundle target="git+https://<your-git>/<group>/dsh-d365-kit.git#main"
 
 # 或从本地目录安装（link，改代码立刻生效）
@@ -258,6 +258,7 @@ d365_contract action=drift source=dev targets=["sit","uat"] forms=true
 | `layer.remove` | `RemoveActiveCustomizations` | 移除组件最上面的未受管自定义层（高危） |
 | `solution.create` | `POST solutions` | 新建未受管解决方案 |
 | `solution.update` | `PATCH solutions(id)` | 改未受管解决方案的显示名 / 版本 / 描述 |
+| `solution.component.add` | `AddSolutionComponent` | 把已有组件加入未受管解决方案（只增不减） |
 | `customapi.create` | `POST customapis` | 新建 Custom API（含请求参数与响应属性） |
 | `customapi.update` | `PATCH customapis(id)` | 改 Custom API 可改字段、增补参数 |
 | `workflow.write` | `PATCH workflows` | 重命名/改描述未受管未激活的工作流、启停、调 Action |
